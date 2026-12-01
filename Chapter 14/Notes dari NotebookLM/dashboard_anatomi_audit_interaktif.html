@@ -1,0 +1,1006 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard Anatomi Interaktif Audit Siklus Penjualan (Arens Ch. 14)</title>
+  <style>
+    :root {
+      --bg-dark: #090d16;
+      --card-bg: #131c2e;
+      --card-border: #1e293b;
+      --accent-cyan: #38bdf8;
+      --accent-indigo: #818cf8;
+      --accent-purple: #c084fc;
+      --alert-red: #f87171;
+      --alert-orange: #fb923c;
+      --warning-gold: #fbbf24;
+      --success-green: #34d399;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background-color: #050811;
+      color: var(--text-main);
+      font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+      padding: 24px 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1280px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* HEADER */
+    .header-panel {
+      background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+      border: 1px solid #334155;
+      border-radius: 14px;
+      padding: 20px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5);
+    }
+    .header-title h1 {
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      color: var(--accent-cyan);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .header-title p {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+    .badge-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(52, 211, 153, 0.12);
+      color: var(--success-green);
+      border: 1px solid rgba(52, 211, 153, 0.3);
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      font-family: monospace;
+    }
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      background-color: var(--success-green);
+      border-radius: 50%;
+      box-shadow: 0 0 8px var(--success-green);
+      animation: pulse 1.8s infinite;
+    }
+
+    /* METRIC CARDS ROW */
+    .metrics-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+    }
+    .metric-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 16px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: border-color 0.2s, transform 0.2s;
+    }
+    .metric-card:hover {
+      border-color: #475569;
+      transform: translateY(-2px);
+    }
+    .metric-label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+    .metric-value {
+      font-size: 1.3rem;
+      font-weight: 800;
+      font-family: 'JetBrains Mono', Consolas, monospace;
+    }
+    .metric-sub {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    /* MAIN GRID LAYOUT */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1.8fr 1.2fr;
+      gap: 20px;
+    }
+    @media (max-width: 980px) {
+      .metrics-row { grid-template-columns: 1fr 1fr; }
+      .main-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 600px) {
+      .metrics-row { grid-template-columns: 1fr; }
+    }
+
+    /* CANVAS CARD */
+    .canvas-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #1e293b;
+      padding-bottom: 10px;
+    }
+    .card-head h2 {
+      font-size: 0.95rem;
+      text-transform: uppercase;
+      color: var(--accent-cyan);
+      letter-spacing: 0.5px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .svg-container {
+      background: radial-gradient(circle at 50% 40%, #151f33 0%, #0a0f1d 100%);
+      border: 1px solid #1e293b;
+      border-radius: 10px;
+      padding: 8px;
+      position: relative;
+      overflow: hidden;
+    }
+    svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    /* CONTROLS & TRAP LIST PANEL */
+    .panel-col {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .control-box {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .btn-rail-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .rail-btn {
+      padding: 12px 14px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      align-items: center;
+      text-align: center;
+      border: 1px solid #334155;
+      background: #0f172a;
+      color: #94a3b8;
+      transition: all 0.25s ease;
+    }
+    .rail-btn span.tag {
+      font-size: 0.68rem;
+      opacity: 0.8;
+      font-weight: normal;
+    }
+    .rail-btn.active-vouch {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.2) 0%, rgba(14, 116, 144, 0.4) 100%);
+      color: #38bdf8;
+      border-color: #38bdf8;
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.25);
+    }
+    .rail-btn.active-trace {
+      background: linear-gradient(135deg, rgba(129, 140, 248, 0.2) 0%, rgba(67, 56, 202, 0.4) 100%);
+      color: #a5b4fc;
+      border-color: #818cf8;
+      box-shadow: 0 0 14px rgba(129, 140, 248, 0.25);
+    }
+
+    .rail-info-box {
+      background: #0b1120;
+      border: 1px dashed #334155;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 0.8rem;
+      line-height: 1.45;
+      color: #cbd5e1;
+    }
+
+    /* TRAPS INTERACTIVE LIST */
+    .traps-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .trap-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      border-radius: 8px;
+      background: #0b1120;
+      border: 1px solid #1e293b;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .trap-item:hover, .trap-item.active {
+      background: #19243a;
+      border-color: #475569;
+      transform: translateX(4px);
+    }
+    .trap-item.active {
+      border-color: var(--accent-cyan);
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.15);
+    }
+    .trap-badge {
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-family: monospace;
+    }
+    .badge-red { background: rgba(248, 113, 113, 0.15); color: #f87171; border: 1px solid rgba(248, 113, 113, 0.3); }
+    .badge-amber { background: rgba(251, 191, 36, 0.15); color: #fbbf24; border: 1px solid rgba(251, 191, 36, 0.3); }
+    .trap-name {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #e2e8f0;
+      margin-left: 8px;
+      flex-grow: 1;
+    }
+    .trap-val {
+      font-size: 0.82rem;
+      font-family: monospace;
+      font-weight: bold;
+    }
+
+    /* DETAIL DRAWER / INSPECTION HUD */
+    .hud-detail {
+      background: #020617;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .hud-title {
+      font-size: 0.82rem;
+      color: var(--accent-cyan);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .hud-body {
+      font-size: 0.8rem;
+      line-height: 1.5;
+      color: #94a3b8;
+    }
+    .hud-journal {
+      background: #090e1a;
+      border-left: 3px solid var(--accent-cyan);
+      padding: 8px 12px;
+      font-family: 'JetBrains Mono', Consolas, monospace;
+      font-size: 0.76rem;
+      color: #a5f3fc;
+      margin-top: 4px;
+    }
+
+    /* FULL WIDTH SECTIONS: MATRIX & AJE TABLE */
+    .tabs-section {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 20px;
+    }
+    .tabs-header {
+      display: flex;
+      gap: 10px;
+      border-bottom: 1px solid #1e293b;
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+    }
+    .tab-btn {
+      padding: 8px 16px;
+      background: transparent;
+      border: 1px solid transparent;
+      color: #94a3b8;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .tab-btn.active {
+      background: #0f172a;
+      border-color: #38bdf8;
+      color: #38bdf8;
+    }
+
+    /* TABLES */
+    .table-container {
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.82rem;
+    }
+    th {
+      background: #0f172a;
+      color: #38bdf8;
+      padding: 10px 12px;
+      font-weight: 700;
+      border-bottom: 2px solid #1e293b;
+      text-transform: uppercase;
+      font-size: 0.75rem;
+      letter-spacing: 0.5px;
+    }
+    td {
+      padding: 10px 12px;
+      border-bottom: 1px solid #1e293b;
+      color: #cbd5e1;
+    }
+    tr:hover td {
+      background: rgba(255, 255, 255, 0.02);
+    }
+    .code-pill {
+      font-family: monospace;
+      font-weight: 600;
+      background: #090e1a;
+      border: 1px solid #334155;
+      padding: 2px 6px;
+      border-radius: 4px;
+      color: #38bdf8;
+    }
+
+    /* INTERACTIVE SVG ELEMENTS */
+    .svg-interactive {
+      cursor: pointer;
+      transition: all 0.25s;
+    }
+    .svg-interactive:hover {
+      filter: drop-shadow(0 0 8px #38bdf8);
+    }
+    .rail-line {
+      transition: stroke-width 0.3s, filter 0.3s;
+    }
+    .rail-active {
+      stroke-width: 8 !important;
+      filter: drop-shadow(0 0 10px #38bdf8);
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(1.15); }
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <!-- HEADER -->
+  <header class="header-panel">
+    <div class="header-title">
+      <h1>
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+          <polyline points="2 17 12 22 22 17"></polyline>
+          <polyline points="2 12 12 17 22 12"></polyline>
+        </svg>
+        DASHBOARD ANATOMI AUDIT SIKLUS PENJUALAN & PENAGIHAN
+      </h1>
+      <p>PT Mahakam Niaga Utama (Tahun Buku 2024) — Arens, Elder &amp; Beasley (18th Edition, Ch. 14)</p>
+    </div>
+    <div>
+      <span class="badge-status">
+        <span class="pulse-dot"></span> AUDIT ENGINE ONLINE
+      </span>
+    </div>
+  </header>
+
+  <!-- SUMMARY METRICS -->
+  <section class="metrics-row">
+    <div class="metric-card">
+      <span class="metric-label">Penjualan Bersih (Unadjusted)</span>
+      <span class="metric-value" style="color: var(--accent-cyan);">Rp 3.750.000.000</span>
+      <span class="metric-sub">Sebelum Penyesuaian Audit</span>
+    </div>
+    <div class="metric-card">
+      <span class="metric-label">Total Koreksi Audit (AJE)</span>
+      <span class="metric-value" id="totalAjeDisplay" style="color: var(--alert-red);">-Rp 35.500.000</span>
+      <span class="metric-sub">Net Koreksi Penjualan &amp; Piutang</span>
+    </div>
+    <div class="metric-card">
+      <span class="metric-label">Penjualan Bersih (Audited)</span>
+      <span class="metric-value" id="auditedSalesDisplay" style="color: var(--success-green);">Rp 3.714.500.000</span>
+      <span class="metric-sub">Koreksi Akumulatif Diterapkan</span>
+    </div>
+    <div class="metric-card">
+      <span class="metric-label">Piutang Usaha Bruto (Audited)</span>
+      <span class="metric-value" id="auditedArDisplay" style="color: var(--accent-indigo);">Rp 484.500.000</span>
+      <span class="metric-sub">Unadjusted: Rp 520.000.000</span>
+    </div>
+  </section>
+
+  <!-- MAIN SECTION: ISOMETRIC APPARATUS & INSPECTION PANEL -->
+  <section class="main-grid">
+    <!-- SVG RIG -->
+    <div class="canvas-card">
+      <div class="card-head">
+        <h2>
+          <span>⚙️ APARATUS UJI MEKANIS ISOMETRIK</span>
+        </h2>
+        <span style="font-size:0.75rem; color:var(--text-muted);">Klik Rel atau Kompartemen Perangkap</span>
+      </div>
+
+      <div class="svg-container">
+        <svg id="rigSvg" viewBox="0 0 650 440">
+          <defs>
+            <linearGradient id="basePlate" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#1e293b"/>
+              <stop offset="100%" stop-color="#0b1120"/>
+            </linearGradient>
+            <linearGradient id="steelGantry" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#94a3b8"/>
+              <stop offset="50%" stop-color="#cbd5e1"/>
+              <stop offset="100%" stop-color="#475569"/>
+            </linearGradient>
+            <linearGradient id="laserBeamGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.8"/>
+              <stop offset="100%" stop-color="#818cf8" stop-opacity="0.1"/>
+            </linearGradient>
+          </defs>
+
+          <!-- GRID LINES PADA BASE -->
+          <line x1="100" y1="210" x2="350" y2="310" stroke="#1e293b" stroke-dasharray="3,3" />
+          <line x1="200" y1="170" x2="450" y2="270" stroke="#1e293b" stroke-dasharray="3,3" />
+          <line x1="220" y1="130" x2="470" y2="230" stroke="#1e293b" stroke-dasharray="3,3" />
+
+          <!-- BASE PLATE ISOMETRIK (800x500mm Metaphor) -->
+          <!-- Top Face -->
+          <polygon points="325,70 590,175 325,315 60,210" fill="url(#basePlate)" stroke="#334155" stroke-width="2"/>
+          <!-- Front Left Lip -->
+          <polygon points="60,210 325,315 325,330 60,225" fill="#090d16" stroke="#334155" stroke-width="1.5"/>
+          <!-- Front Right Lip -->
+          <polygon points="325,315 590,175 590,190 325,330" fill="#131c2e" stroke="#334155" stroke-width="1.5"/>
+
+          <!-- 4 HEX MOUNTING BOLTS -->
+          <circle cx="85" cy="210" r="3" fill="#64748b" stroke="#334155"/>
+          <circle cx="565" cy="175" r="3" fill="#64748b" stroke="#334155"/>
+          <circle cx="325" cy="85" r="3" fill="#64748b" stroke="#334155"/>
+          <circle cx="325" cy="300" r="3" fill="#64748b" stroke="#334155"/>
+
+          <!-- SUPPORT TOWERS (VERTICAL GANTRY PILLARS) -->
+          <rect x="150" y="100" width="12" height="60" fill="#334155" stroke="#475569"/>
+          <rect x="490" y="210" width="12" height="60" fill="#334155" stroke="#475569"/>
+
+          <!-- DUAL TEST RAILS -->
+          <!-- REL ATAS: VOUCHING (Keterjadian / Occurrence) -->
+          <path id="svgVouchingRail" class="rail-line svg-interactive" d="M 155,145 L 495,245" stroke="#38bdf8" stroke-width="5" stroke-linecap="round" onclick="selectRail('vouching')"/>
+          <text x="180" y="135" fill="#38bdf8" font-size="8.5" font-weight="bold" letter-spacing="1">REL ATAS: VOUCHING [Jurnal → Surat Jalan]</text>
+
+          <!-- REL BAWAH: TRACING (Kelengkapan / Completeness) -->
+          <path id="svgTracingRail" class="rail-line svg-interactive" d="M 175,185 L 515,285" stroke="#818cf8" stroke-width="5" stroke-linecap="round" onclick="selectRail('tracing')"/>
+          <text x="260" y="295" fill="#818cf8" font-size="8.5" font-weight="bold" letter-spacing="1">REL BAWAH: TRACING [Surat Jalan → Jurnal]</text>
+
+          <!-- INSPECTION CARRIAGE & SCANNER -->
+          <g id="svgCarriage" transform="translate(0,0)" style="transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);">
+            <!-- Carriage Body 3D -->
+            <polygon points="310,165 365,182 365,215 310,198" fill="url(#steelGantry)" stroke="#38bdf8" stroke-width="1.5"/>
+            <polygon points="365,182 395,170 395,203 365,215" fill="#334155" stroke="#38bdf8" stroke-width="1.5"/>
+            <polygon points="310,165 340,153 395,170 365,182" fill="#64748b" stroke="#38bdf8" stroke-width="1.5"/>
+            
+            <!-- Sensor Lens -->
+            <circle cx="338" cy="200" r="5" fill="#38bdf8"/>
+            <circle cx="338" cy="200" r="2" fill="#ffffff"/>
+
+            <!-- Scanning Beam Cone -->
+            <polygon id="scannerBeam" points="338,203 355,275 315,260" fill="url(#laserBeamGrad)"/>
+          </g>
+
+          <!-- 5 FAULT TRAPS (ISOLATION BINS) -->
+          <!-- Trap 01: Sinar Jaya (Limit Kredit) -->
+          <g id="trap01" class="svg-interactive" onclick="selectTrap(1)">
+            <polygon points="120,240 150,250 150,270 120,260" fill="#1e293b" stroke="#f87171" stroke-width="1.5"/>
+            <polygon points="150,250 170,243 170,263 150,270" fill="#0f172a" stroke="#f87171" stroke-width="1.5"/>
+            <polygon points="120,240 140,233 170,243 150,250" fill="#334155" stroke="#f87171" stroke-width="1.5"/>
+            <circle cx="145" cy="245" r="3" fill="#f87171"/>
+            <text x="122" y="278" fill="#f87171" font-size="7.5" font-weight="bold">TRAP 01</text>
+          </g>
+
+          <!-- Trap 02: Toko Rejeki (Overprice) -->
+          <g id="trap02" class="svg-interactive" onclick="selectTrap(2)">
+            <polygon points="175,260 205,270 205,290 175,280" fill="#1e293b" stroke="#f87171" stroke-width="1.5"/>
+            <polygon points="205,270 225,263 225,283 205,290" fill="#0f172a" stroke="#f87171" stroke-width="1.5"/>
+            <polygon points="175,260 195,253 225,263 205,270" fill="#334155" stroke="#f87171" stroke-width="1.5"/>
+            <circle cx="200" cy="265" r="3" fill="#f87171"/>
+            <text x="177" y="298" fill="#f87171" font-size="7.5" font-weight="bold">TRAP 02</text>
+          </g>
+
+          <!-- Trap 03: PT Bintang Terang (Faktur Fiktif) -->
+          <g id="trap03" class="svg-interactive" onclick="selectTrap(3)">
+            <polygon points="230,280 260,290 260,310 230,300" fill="#1e293b" stroke="#f87171" stroke-width="1.5"/>
+            <polygon points="260,290 280,283 280,303 260,310" fill="#0f172a" stroke="#f87171" stroke-width="1.5"/>
+            <polygon points="230,280 250,273 280,283 260,290" fill="#334155" stroke="#f87171" stroke-width="1.5"/>
+            <circle cx="255" cy="285" r="3" fill="#f87171"/>
+            <text x="232" y="318" fill="#f87171" font-size="7.5" font-weight="bold">TRAP 03</text>
+          </g>
+
+          <!-- Trap 04: Toko Serba Ada (Unrecorded Sale) -->
+          <g id="trap04" class="svg-interactive" onclick="selectTrap(4)">
+            <polygon points="285,300 315,310 315,330 285,320" fill="#1e293b" stroke="#fbbf24" stroke-width="1.5"/>
+            <polygon points="315,310 335,303 335,323 315,330" fill="#0f172a" stroke="#fbbf24" stroke-width="1.5"/>
+            <polygon points="285,300 305,293 335,303 315,310" fill="#334155" stroke="#fbbf24" stroke-width="1.5"/>
+            <circle cx="310" cy="305" r="3" fill="#fbbf24"/>
+            <text x="287" y="338" fill="#fbbf24" font-size="7.5" font-weight="bold">TRAP 04</text>
+          </g>
+
+          <!-- Trap 05: Toko Nusantara (Cutoff Error) -->
+          <g id="trap05" class="svg-interactive" onclick="selectTrap(5)">
+            <polygon points="340,320 370,330 370,350 340,340" fill="#1e293b" stroke="#f87171" stroke-width="1.5"/>
+            <polygon points="370,330 390,323 390,343 370,350" fill="#0f172a" stroke="#f87171" stroke-width="1.5"/>
+            <polygon points="340,320 360,313 390,323 370,330" fill="#334155" stroke="#f87171" stroke-width="1.5"/>
+            <circle cx="365" cy="325" r="3" fill="#f87171"/>
+            <text x="342" y="358" fill="#f87171" font-size="7.5" font-weight="bold">TRAP 05</text>
+          </g>
+
+          <!-- AUDIT DEVIATION DIAL GAUGE (Top Right Telemetry) -->
+          <g transform="translate(480, 45)">
+            <circle cx="50" cy="50" r="42" fill="#090d16" stroke="#334155" stroke-width="3"/>
+            <circle cx="50" cy="50" r="36" fill="#131c2e" stroke="#38bdf8" stroke-width="1.5"/>
+            
+            <!-- Gauge Ticks -->
+            <line x1="20" y1="50" x2="26" y2="50" stroke="#94a3b8" stroke-width="1.5"/>
+            <line x1="50" y1="20" x2="50" y2="26" stroke="#94a3b8" stroke-width="1.5"/>
+            <line x1="80" y1="50" x2="74" y2="50" stroke="#94a3b8" stroke-width="1.5"/>
+            <line x1="28" y1="28" x2="33" y2="33" stroke="#f87171" stroke-width="1.5"/>
+            <line x1="72" y1="28" x2="67" y2="33" stroke="#4ade80" stroke-width="1.5"/>
+
+            <!-- Center Cap -->
+            <circle cx="50" cy="50" r="4.5" fill="#f87171"/>
+
+            <!-- Needle Indicator -->
+            <line id="gaugeNeedle" x1="50" y1="50" x2="26" y2="28" stroke="#f87171" stroke-width="2.5" stroke-linecap="round" style="transition: transform 0.6s ease; transform-origin: 50px 50px;"/>
+
+            <text x="50" y="68" fill="#94a3b8" font-size="6.5" text-anchor="middle" font-weight="bold">DEVIASI AUDIT</text>
+            <text id="gaugeReadout" x="50" y="78" fill="#f87171" font-size="8.5" text-anchor="middle" font-weight="bold" font-family="monospace">-35.5 JUTA</text>
+          </g>
+        </svg>
+      </div>
+    </div>
+
+    <!-- CONTROL PANEL & FAULT TRAPS EXPLORER -->
+    <div class="panel-col">
+      <!-- DUAL RAIL AUDIT SELECTOR -->
+      <div class="control-box">
+        <div class="card-head">
+          <h2><span>🧭 1. PILIH REL PENGUJIAN (ARENS CH. 14)</span></h2>
+        </div>
+        <div class="btn-rail-group">
+          <button id="btnVouch" class="rail-btn active-vouch" onclick="selectRail('vouching')">
+            <span>REL VOUCHING (ATAS)</span>
+            <span class="tag">Asersi Keterjadian (Occurrence)</span>
+          </button>
+          <button id="btnTrace" class="rail-btn" onclick="selectRail('tracing')">
+            <span>REL TRACING (BAWAH)</span>
+            <span class="tag">Asersi Kelengkapan (Completeness)</span>
+          </button>
+        </div>
+        <div id="railDescription" class="rail-info-box">
+          <strong>Arah Vouching (Backward):</strong> Bergerak mundur dari <em>Jurnal Penjualan → Faktur → Surat Jalan (BOL) → Pesanan Penjualan</em>. Bertujuan memverifikasi bahwa seluruh transaksi yang dicatat benar-benar terjadi dan bukan transaksi fiktif.
+        </div>
+      </div>
+
+      <!-- 5 TRAPS COMPARTMENT -->
+      <div class="control-box">
+        <div class="card-head">
+          <h2><span>⚠️ 2. KOMPARTEMEN 5 ANOMALI (TRAPS)</span></h2>
+        </div>
+        <div class="traps-list">
+          <div class="trap-item active" id="itemTrap1" onclick="selectTrap(1)">
+            <span class="trap-badge badge-amber">TRAP 01</span>
+            <span class="trap-name">Toko Sinar Jaya (#INV-8802)</span>
+            <span class="trap-val" style="color:var(--warning-gold);">Control Def.</span>
+          </div>
+          <div class="trap-item" id="itemTrap2" onclick="selectTrap(2)">
+            <span class="trap-badge badge-red">TRAP 02</span>
+            <span class="trap-name">Toko Rejeki (#INV-8803)</span>
+            <span class="trap-val" style="color:var(--alert-red);">-Rp 5.000.000</span>
+          </div>
+          <div class="trap-item" id="itemTrap3" onclick="selectTrap(3)">
+            <span class="trap-badge badge-red">TRAP 03</span>
+            <span class="trap-name">PT Bintang Terang (#INV-8804)</span>
+            <span class="trap-val" style="color:var(--alert-red);">-Rp 37.500.000</span>
+          </div>
+          <div class="trap-item" id="itemTrap4" onclick="selectTrap(4)">
+            <span class="trap-badge badge-amber">TRAP 04</span>
+            <span class="trap-name">Toko Serba Ada (#SJ-7005)</span>
+            <span class="trap-val" style="color:var(--success-green);">+Rp 22.000.000</span>
+          </div>
+          <div class="trap-item" id="itemTrap5" onclick="selectTrap(5)">
+            <span class="trap-badge badge-red">TRAP 05</span>
+            <span class="trap-name">Toko Nusantara (#INV-8805)</span>
+            <span class="trap-val" style="color:var(--alert-red);">-Rp 15.000.000</span>
+          </div>
+        </div>
+
+        <!-- INSPECTION HUD CARD -->
+        <div class="hud-detail" id="hudCard">
+          <div class="hud-title">
+            <span id="hudTrapTitle">TRAP 01 // OVER-LIMIT KREDIT</span>
+            <span id="hudAsersi" style="color:var(--text-muted); font-size:0.75rem;">Asersi: Otorisasi &amp; Keterjadian</span>
+          </div>
+          <p class="hud-body" id="hudDescription">
+            Faktur #INV-8802 diterbitkan sebesar Rp 33.000.000 melampaui limit kredit yang diizinkan (Rp 30.000.000) tanpa persetujuan otorisasi dari Manajer Kredit.
+          </p>
+          <div class="hud-journal" id="hudJournalEntry">
+            <strong>Tindakan / AJE:</strong> Peringatan Pengendalian Internal (Control Warning). Tidak ada salah saji moneter langsung jika piutang masih tertagih, namun menimbulkan risiko piutang tak tertagih.
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TABBED AUDIT WORKPAPERS (AJE SCHEDULE & TOC/STOT MATRIX) -->
+  <section class="tabs-section">
+    <div class="tabs-header">
+      <button class="tab-btn active" id="tabBtnAje" onclick="switchTab('aje')">Daftar Jurnal Penyesuaian Audit (AJEs)</button>
+      <button class="tab-btn" id="tabBtnToc" onclick="switchTab('toc')">Matriks TOC &amp; STOT (Arens Ch. 14 Tabel 14-2)</button>
+      <button class="tab-btn" id="tabBtnCycle" onclick="switchTab('cycle')">8 Fungsi Bisnis Siklus Penjualan</button>
+    </div>
+
+    <!-- TAB 1: AJE SCHEDULE -->
+    <div id="tabContentAje" class="table-container">
+      <table>
+        <thead>
+          <tr>
+            <th>No. AJE</th>
+            <th>Ref. Anomali</th>
+            <th>Nama Pelanggan</th>
+            <th>Keterangan Temuan Audit</th>
+            <th>Debit</th>
+            <th>Kredit</th>
+            <th>Nominal (Rp)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="code-pill">AJE-01</span></td>
+            <td>Trap 02</td>
+            <td>Toko Rejeki (#INV-8803)</td>
+            <td>Overstatement harga: Ditagih Rp 3,5jt/unit vs Daftar Harga Resmi Rp 3,0jt/unit (10 unit).</td>
+            <td>Penjualan</td>
+            <td>Piutang Usaha</td>
+            <td style="font-family: monospace; color: var(--alert-red); font-weight:bold;">5.000.000</td>
+          </tr>
+          <tr>
+            <td><span class="code-pill">AJE-02</span></td>
+            <td>Trap 03</td>
+            <td>PT Bintang Terang (#INV-8804)</td>
+            <td>Faktur fiktif dicatat tanpa surat jalan fisik yang sah (barang belum dikirim).</td>
+            <td>Penjualan</td>
+            <td>Piutang Usaha</td>
+            <td style="font-family: monospace; color: var(--alert-red); font-weight:bold;">37.500.000</td>
+          </tr>
+          <tr>
+            <td><span class="code-pill">AJE-03</span></td>
+            <td>Trap 04</td>
+            <td>Toko Serba Ada (#SJ-7005)</td>
+            <td>Pengiriman per 31 Des 2024 belum ditagih/dicatat (Unrecorded Sales).</td>
+            <td>Piutang Usaha</td>
+            <td>Penjualan</td>
+            <td style="font-family: monospace; color: var(--success-green); font-weight:bold;">(22.000.000)</td>
+          </tr>
+          <tr>
+            <td><span class="code-pill">AJE-04</span></td>
+            <td>Trap 05</td>
+            <td>Toko Nusantara (#INV-8805)</td>
+            <td>Pisah batas (Cutoff): Barang dikirim 3 Jan 2025 namun dicatat 30 Des 2024.</td>
+            <td>Penjualan</td>
+            <td>Piutang Usaha</td>
+            <td style="font-family: monospace; color: var(--alert-red); font-weight:bold;">15.000.000</td>
+          </tr>
+        </tbody>
+        <tfoot>
+          <tr style="background:#090d16; font-weight:bold;">
+            <td colspan="6" style="text-align: right; color:var(--text-main);">TOTAL KOREKSI PENJUALAN &amp; PIUTANG USAHA (NETTO):</td>
+            <td style="font-family: monospace; color: var(--alert-red); font-size:0.95rem;">-Rp 35.500.000</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+
+    <!-- TAB 2: TOC & STOT MATRIX -->
+    <div id="tabContentToc" class="table-container" style="display:none;">
+      <table>
+        <thead>
+          <tr>
+            <th>Tujuan Audit Saldo / Transaksi</th>
+            <th>Pengendalian Kunci (Key Internal Control)</th>
+            <th>Pengujian Pengendalian (TOC)</th>
+            <th>Pengujian Substantif Transaksi (STOT)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>1. Keterjadian (Occurrence)</strong></td>
+            <td>Faktur penjualan hanya dicatat jika didukung oleh Surat Jalan (BOL) dan Pesanan Pelanggan terotorisasi.</td>
+            <td>Memeriksa sampel faktur penjualan terhadap dokumen pendukung surat jalan dan pesanan.</td>
+            <td><strong>Vouching:</strong> Dari Jurnal Penjualan ke salinan Faktur, Surat Jalan, dan Order Pelanggan.</td>
+          </tr>
+          <tr>
+            <td><strong>2. Kelengkapan (Completeness)</strong></td>
+            <td>Dokumen pengiriman (Surat Jalan) bernomor urut cetak (prenumbered) dan direkonsiliasi periodik.</td>
+            <td>Memeriksa kelengkapan urutan nomor dokumen pengiriman (Gap Analysis).</td>
+            <td><strong>Tracing:</strong> Dari Surat Jalan fisik ke Faktur Penjualan dan Jurnal Penjualan.</td>
+          </tr>
+          <tr>
+            <td><strong>3. Keakuratan (Accuracy)</strong></td>
+            <td>Penerbitan faktur diverifikasi secara otomatis terhadap Master Price List resmi.</td>
+            <td>Menguji verifikasi komputer atau otorisasi manajemen atas perubahan daftar harga.</td>
+            <td>Menghitung ulang perkalian dan penjumlahan pada faktur; mencocokkan harga ke Master Price List.</td>
+          </tr>
+          <tr>
+            <td><strong>4. Posting & Peringkasan</strong></td>
+            <td>Buku pembantu (sub-ledger) piutang direkonsiliasi setiap bulan dengan akun pengendali di buku besar.</td>
+            <td>Memeriksa bukti otorisasi dan paraf pada rekonsiliasi bulanan.</td>
+            <td>Foot dan cross-foot jurnal penjualan serta menelusuri posting saldo ke buku besar.</td>
+          </tr>
+          <tr>
+            <td><strong>5. Pisah Batas (Timing/Cutoff)</strong></td>
+            <td>Faktur dicatat secara real-time pada tanggal dokumen pengiriman barang diterbitkan.</td>
+            <td>Menguji verifikasi independen atas kesesuaian tanggal faktur dengan tanggal surat jalan.</td>
+            <td>Membandingkan tanggal pencatatan jurnal penjualan dengan tanggal dokumen pengiriman di sekitar tanggal neraca.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- TAB 3: 8 BUSINESS FUNCTIONS -->
+    <div id="tabContentCycle" class="table-container" style="display:none;">
+      <table>
+        <thead>
+          <tr>
+            <th>Tahap</th>
+            <th>Fungsi Bisnis (Arens Ch. 14)</th>
+            <th>Dokumen Terkait</th>
+            <th>Catatan Akuntansi &amp; Titik Kritis</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>1</td>
+            <td>Pemrosesan Pesanan Pelanggan</td>
+            <td>Customer Order, Sales Order</td>
+            <td>Verifikasi legalitas pesanan dan ketersediaan barang.</td>
+          </tr>
+          <tr>
+            <td>2</td>
+            <td>Persetujuan Kredit</td>
+            <td>Sales Order terotorisasi kredit</td>
+            <td>Mencegah pelampauan limit kredit (Trap 01).</td>
+          </tr>
+          <tr>
+            <td>3</td>
+            <td>Pengiriman Barang</td>
+            <td>Surat Jalan (Bill of Lading / Packing Slip)</td>
+            <td>Titik pengakuan pendapatan sah (Ownership Transfer).</td>
+          </tr>
+          <tr>
+            <td>4</td>
+            <td>Penagihan Pelanggan &amp; Pencatatan</td>
+            <td>Faktur Penjualan, Jurnal Penjualan, Sales Summary</td>
+            <td>3-Way matching (PO = Surat Jalan = Faktur).</td>
+          </tr>
+          <tr>
+            <td>5</td>
+            <td>Pemrosesan &amp; Penerimaan Kas</td>
+            <td>Remittance Advice, Bukti Transfer, Jurnal Kas</td>
+            <td>Pemisahan tugas kasir dengan staf pembukuan piutang.</td>
+          </tr>
+          <tr>
+            <td>6</td>
+            <td>Pemrosesan Retur &amp; Pengurangan Harga</td>
+            <td>Memo Kredit, Laporan Penerimaan Retur</td>
+            <td>Pencegahan memo kredit fiktif untuk menutupi pencurian kas.</td>
+          </tr>
+          <tr>
+            <td>7</td>
+            <td>Penghapusan Piutang Tak Tertagih</td>
+            <td>Formulir Otorisasi Penghapusan Piutang</td>
+            <td>Wajib mendapat otorisasi Direktur Keuangan / Komite Kredit.</td>
+          </tr>
+          <tr>
+            <td>8</td>
+            <td>Pembentukan Cadangan Kerugian Piutang</td>
+            <td>Analisis Umur Piutang (Aging Schedule)</td>
+            <td>Evaluasi estimasi akuntansi dan kecukupan cadangan rugi piutang.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<script>
+  const trapData = {
+    1: {
+      title: "TRAP 01 // OVER-LIMIT KREDIT",
+      asersi: "Asersi: Otorisasi & Keterjadian (Occurrence)",
+      customer: "Toko Sinar Jaya (#INV-8802)",
+      desc: "Faktur diterbitkan sebesar Rp 33.000.000 melampaui limit kredit yang diizinkan (Rp 30.000.000) tanpa persetujuan otorisasi dari Manajer Kredit.",
+      action: "Tindakan: Warning Pengendalian Internal. Perlu pengujian tambahan terhadap ketertagihan akun piutang dan revisi kontrol otomatis sistem ERP.",
+      needleAngle: -15,
+      carriageOffset: { x: -80, y: -40 }
+    },
+    2: {
+      title: "TRAP 02 // OVERSTATEMENT HARGA PENJUALAN",
+      asersi: "Asersi: Keakuratan (Accuracy)",
+      customer: "Toko Rejeki (#INV-8803)",
+      desc: "Harga satuan ditagih Rp 3.500.000/unit padahal Master Price List resmi mencatat Rp 3.000.000/unit untuk kuantitas 10 unit barang.",
+      action: "AJE-01: Dr. Penjualan Rp 5.000.000 / Cr. Piutang Usaha Rp 5.000.000 (Koreksi overstatement harga).",
+      needleAngle: -35,
+      carriageOffset: { x: -45, y: -22 }
+    },
+    3: {
+      title: "TRAP 03 // FAKTUR FIKTIF / TANPA SURAT JALAN",
+      asersi: "Asersi: Keterjadian (Occurrence)",
+      customer: "PT Bintang Terang (#INV-8804)",
+      desc: "Penjualan dicatat sebesar Rp 37.500.000 di buku jurnal namun tidak ditemukan Surat Jalan (BOL) fisik yang sah. Barang belum pernah dikirim ke pelanggan.",
+      action: "AJE-02: Dr. Penjualan Rp 37.500.000 / Cr. Piutang Usaha Rp 37.500.000 (Pembatalan faktur fiktif).",
+      needleAngle: -65,
+      carriageOffset: { x: -10, y: -5 }
+    },
+    4: {
+      title: "TRAP 04 // PENGIRIMAN TIDAK TERCATAT (UNRECORDED)",
+      asersi: "Asersi: Kelengkapan (Completeness)",
+      customer: "Toko Serba Ada (#SJ-7005)",
+      desc: "Barang telah dikirim sah pada 31 Desember 2024 (Surat Jalan #SJ-7005) senilai Rp 22.000.000 tetapi belum diterbitkan faktur atau belum dicatat di jurnal.",
+      action: "AJE-03: Dr. Piutang Usaha Rp 22.000.000 / Cr. Penjualan Rp 22.000.000 (Pencatatan penjualan belum terbukukan).",
+      needleAngle: 25,
+      carriageOffset: { x: 30, y: 15 }
+    },
+    5: {
+      title: "TRAP 05 // KESALAHAN PISAH BATAS (CUTOFF ERROR)",
+      asersi: "Asersi: Pisah Batas (Timing/Cutoff)",
+      customer: "Toko Nusantara (#INV-8805)",
+      desc: "Barang baru diserahkan kepada pihak ekspedisi pada 3 Januari 2025 (#SJ-7006), namun faktur penjualan telah dicatat pada tanggal 30 Desember 2024.",
+      action: "AJE-04: Dr. Penjualan Rp 15.000.000 / Cr. Piutang Usaha Rp 15.000.000 (Koreksi pisah batas periode berjalan).",
+      needleAngle: -50,
+      carriageOffset: { x: 70, y: 35 }
+    }
+  };
+
+  const svgCarriage = document.getElementById('svgCarriage');
+  const gaugeNeedle = document.getElementById('gaugeNeedle');
+  const gaugeReadout = document.getElementById('gaugeReadout');
+  const hudTrapTitle = document.getElementById('hudTrapTitle');
+  const hudAsersi = document.getElementById('hudAsersi');
+  const hudDescription = document.getElementById('hudDescription');
+  const hudJournalEntry = document.getElementById('hudJournalEntry');
+
+  function selectTrap(num) {
+    const data = trapData[num];
+    if (!data) return;
+
+    // Update active state in list
+    for (let i = 1; i <= 5; i++) {
+      const el = document.getElementById(`itemTrap${i}`);
+      if (el) el.classList.remove('active');
+    }
+    const currentEl = document.getElementById(`itemTrap${num}`);
+    if (currentEl) currentEl.classList.add('active');
+
+    // Update HUD
+    hudTrapTitle.innerText = data.title;
+    hudAsersi.innerText = data.asersi;
+    hudDescription.innerHTML = `<strong>${data.customer}:</strong> ${data.desc}`;
+    hudJournalEntry.innerHTML = data.action;
+
+    // Animate Rig Carriage and Gauge Needle
+    svgCarriage.style.transform = `translate(${data.carriageOffset.x}px, ${data.carriageOffset.y}px)`;
+    gaugeNeedle.style.transform = `rotate(${data.needleAngle}deg)`;
+  }
+
+  function selectRail(mode) {
+    const btnVouch = document.getElementById('btnVouch');
+    const btnTrace = document.getElementById('btnTrace');
+    const railDesc = document.getElementById('railDescription');
+    const svgVouchingRail = document.getElementById('svgVouchingRail');
+    const svgTracingRail = document.getElementById('svgTracingRail');
+
+    if (mode === 'vouching') {
+      btnVouch.className = "rail-btn active-vouch";
+      btnTrace.className = "rail-btn";
+      svgVouchingRail.classList.add('rail-active');
+      svgTracingRail.classList.remove('rail-active');
+      railDesc.innerHTML = '<strong>Arah Vouching (Backward):</strong> Bergerak mundur dari <em>Jurnal Penjualan → Faktur → Surat Jalan (BOL) → Pesanan Penjualan</em>. Menguji apakah transaksi yang dicatat benar-benar ada (Mengeliminasi Trap 03 Faktur Fiktif &amp; Trap 05 Cutoff).';
+      svgCarriage.style.transform = `translate(-30px, -15px)`;
+      gaugeNeedle.style.transform = `rotate(-45deg)`;
+    } else {
+      btnTrace.className = "rail-btn active-trace";
+      btnVouch.className = "rail-btn";
+      svgTracingRail.classList.add('rail-active');
+      svgVouchingRail.classList.remove('rail-active');
+      railDesc.innerHTML = '<strong>Arah Tracing (Forward):</strong> Bergerak maju dari <em>Surat Jalan fisik (Dokumen Pengiriman) → Faktur Penjualan → Jurnal Penjualan</em>. Menguji kelengkapan transaksi untuk memastikan tidak ada pengiriman yang luput dibukukan (Menemukan Trap 04 Unrecorded Sales).';
+      svgCarriage.style.transform = `translate(35px, 20px)`;
+      gaugeNeedle.style.transform = `rotate(30deg)`;
+    }
+  }
+
+  function switchTab(tab) {
+    const tabBtnAje = document.getElementById('tabBtnAje');
+    const tabBtnToc = document.getElementById('tabBtnToc');
+    const tabBtnCycle = document.getElementById('tabBtnCycle');
+    const tabContentAje = document.getElementById('tabContentAje');
+    const tabContentToc = document.getElementById('tabContentToc');
+    const tabContentCycle = document.getElementById('tabContentCycle');
+
+    tabBtnAje.classList.remove('active');
+    tabBtnToc.classList.remove('active');
+    tabBtnCycle.classList.remove('active');
+    tabContentAje.style.display = 'none';
+    tabContentToc.style.display = 'none';
+    tabContentCycle.style.display = 'none';
+
+    if (tab === 'aje') {
+      tabBtnAje.classList.add('active');
+      tabContentAje.style.display = 'block';
+    } else if (tab === 'toc') {
+      tabBtnToc.classList.add('active');
+      tabContentToc.style.display = 'block';
+    } else if (tab === 'cycle') {
+      tabBtnCycle.classList.add('active');
+      tabContentCycle.style.display = 'block';
+    }
+  }
+
+  // Inisialisasi default ke Trap 1
+  selectTrap(1);
+</script>
+
+</body>
+</html>

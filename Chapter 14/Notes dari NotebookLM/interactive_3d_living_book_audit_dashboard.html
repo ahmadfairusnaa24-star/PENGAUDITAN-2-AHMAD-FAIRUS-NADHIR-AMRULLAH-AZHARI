@@ -1,0 +1,1221 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Audit Living Book 3D — PT Mahakam Niaga Utama (Arens Ch. 14)</title>
+  <style>
+    :root {
+      --desk-wood: #18120c;
+      --desk-shadow: #0b0705;
+      --paper-cream: #faf6ee;
+      --paper-edge: #e2d7c5;
+      --page-line: #ddd0be;
+      --ink-dark: #1e1b18;
+      --ink-muted: #5e5852;
+      --navy-dark: #0f172a;
+      --navy-card: #1e293b;
+      --accent-blue: #0284c7;
+      --accent-sky: #38bdf8;
+      --accent-green: #10b981;
+      --accent-gold: #d97706;
+      --accent-red: #ef4444;
+      --accent-purple: #818cf8;
+      --spine-fold: #c9baa4;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    body {
+      background: radial-gradient(circle at 50% 25%, #2a2017 0%, var(--desk-wood) 70%, var(--desk-shadow) 100%);
+      color: var(--ink-dark);
+      font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px 20px;
+      overflow-x: hidden;
+    }
+
+    /* TOP NAVIGATION HEADER */
+    .top-toolbar {
+      width: 100%;
+      max-width: 1220px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(15, 23, 42, 0.85);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 10px 20px;
+      border-radius: 12px;
+      color: #f8fafc;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+      margin-bottom: 12px;
+      z-index: 100;
+    }
+
+    .brand-title {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-title h1 {
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      color: var(--accent-sky);
+    }
+    .brand-title span {
+      font-size: 0.72rem;
+      background: rgba(56, 189, 248, 0.15);
+      border: 1px solid var(--accent-sky);
+      padding: 2px 8px;
+      border-radius: 4px;
+      color: #bae6fd;
+    }
+
+    .nav-controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .nav-btn {
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid #334155;
+      padding: 7px 15px;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s ease;
+    }
+    .nav-btn:hover:not(:disabled) {
+      background: var(--accent-blue);
+      border-color: var(--accent-sky);
+      transform: translateY(-1px);
+    }
+    .nav-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .chapter-indicator {
+      font-family: monospace;
+      font-weight: bold;
+      font-size: 0.85rem;
+      color: var(--accent-sky);
+      min-width: 90px;
+      text-align: center;
+    }
+
+    /* 3D BOOK STAGE */
+    .viewport-3d {
+      perspective: 1900px;
+      width: 100%;
+      max-width: 1220px;
+      margin-top: 4px;
+    }
+
+    .book-container {
+      width: 100%;
+      min-height: 640px;
+      background: var(--paper-cream);
+      border-radius: 12px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      box-shadow: 
+        0 25px 50px -12px rgba(0, 0, 0, 0.75),
+        0 0 0 1px rgba(0,0,0,0.1),
+        inset 0 0 100px rgba(180, 150, 110, 0.2);
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+      border-top: 3px solid var(--paper-edge);
+      border-bottom: 5px solid #26190e;
+    }
+
+    /* Central Book Spine Joint */
+    .book-container::after {
+      content: '';
+      position: absolute;
+      left: 50%;
+      top: 0;
+      bottom: 0;
+      width: 32px;
+      transform: translateX(-50%);
+      background: linear-gradient(
+        to right,
+        rgba(0,0,0,0.18) 0%,
+        rgba(0,0,0,0.04) 20%,
+        rgba(255,255,255,0.4) 50%,
+        rgba(0,0,0,0.04) 80%,
+        rgba(0,0,0,0.2) 100%
+      );
+      box-shadow: inset 0 0 4px rgba(0,0,0,0.2);
+      z-index: 40;
+      pointer-events: none;
+    }
+
+    /* BOOK PAGES */
+    .page-sheet {
+      padding: 28px 34px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      overflow-y: auto;
+      max-height: 650px;
+    }
+
+    .left-page {
+      border-right: 1px solid var(--page-line);
+      background: linear-gradient(90deg, #f7f1e5 0%, #faf6ee 12%, #faf6ee 94%, #e9decb 100%);
+    }
+
+    .right-page {
+      border-left: 1px solid var(--page-line);
+      background: linear-gradient(270deg, #f7f1e5 0%, #faf6ee 12%, #faf6ee 94%, #e9decb 100%);
+    }
+
+    /* TYPOGRAPHY */
+    .badge-ch {
+      display: inline-block;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      font-weight: 800;
+      color: var(--accent-blue);
+      margin-bottom: 4px;
+    }
+
+    h2.ch-header {
+      font-family: Georgia, serif;
+      font-size: 1.35rem;
+      color: #291c10;
+      margin-bottom: 12px;
+      line-height: 1.3;
+    }
+
+    .section-desc {
+      font-size: 0.86rem;
+      line-height: 1.55;
+      color: #3b352f;
+      margin-bottom: 14px;
+    }
+
+    /* THEMED CARDS ON PAPER */
+    .memo-card {
+      background: rgba(255, 255, 255, 0.75);
+      border: 1px solid var(--border-color, #ded4c3);
+      border-left: 4px solid var(--accent-blue);
+      border-radius: 6px;
+      padding: 12px;
+      font-size: 0.82rem;
+      line-height: 1.45;
+      margin-bottom: 12px;
+      box-shadow: 2px 3px 6px rgba(0,0,0,0.03);
+    }
+    .memo-card strong { color: #1c1917; }
+
+    .sticky-note {
+      background: #fef08a;
+      border: 1px solid #fde047;
+      border-left: 5px solid var(--accent-gold);
+      color: #713f12;
+      padding: 10px 14px;
+      font-size: 0.78rem;
+      line-height: 1.4;
+      border-radius: 4px;
+      box-shadow: 2px 4px 8px rgba(0,0,0,0.06);
+      transform: rotate(-0.5deg);
+      margin-top: 10px;
+    }
+
+    /* PREDICT & REVEAL ACCORDION */
+    .reveal-box {
+      border: 1px dashed #94a3b8;
+      background: #f1f5f9;
+      border-radius: 6px;
+      padding: 10px 14px;
+      margin: 10px 0;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .reveal-box:hover {
+      background: #e2e8f0;
+    }
+    .reveal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #1e293b;
+    }
+    .reveal-content {
+      display: none;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid #cbd5e1;
+      font-size: 0.8rem;
+      color: #047857;
+      line-height: 1.4;
+    }
+
+    /* 3D POP-UP STAGE (RIGHT PAGE) */
+    .popup-stage {
+      width: 100%;
+      height: 310px;
+      background: #090e17;
+      border: 2px solid #334155;
+      border-radius: 10px;
+      position: relative;
+      overflow: hidden;
+      box-shadow: inset 0 0 30px rgba(0,0,0,0.8), 0 8px 16px rgba(0,0,0,0.25);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .stage-canvas {
+      flex: 1;
+      position: relative;
+      width: 100%;
+      height: 100%;
+    }
+
+    .telemetry-readout {
+      background: #020617;
+      border-top: 1px solid #1e293b;
+      padding: 8px 12px;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 0.74rem;
+      color: #38bdf8;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* INTERACTION DRAWER & CONTROLS */
+    .interaction-panel {
+      margin-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .action-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .btn-action {
+      background: #1e293b;
+      color: #f1f5f9;
+      border: 1px solid #475569;
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.2s;
+    }
+    .btn-action:hover, .btn-action.active {
+      background: var(--accent-blue);
+      border-color: var(--accent-sky);
+      color: #ffffff;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.4);
+    }
+    .btn-action.danger {
+      border-color: #ef4444;
+    }
+    .btn-action.danger:hover, .btn-action.danger.active {
+      background: #dc2626;
+      border-color: #f87171;
+      box-shadow: 0 0 10px rgba(239, 68, 68, 0.4);
+    }
+
+    /* FAULT TRAP PILLS (CHAPTER 4) */
+    .anomaly-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin: 8px 0;
+    }
+    .anomaly-pill {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-left: 4px solid var(--accent-red);
+      padding: 7px 10px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 0.78rem;
+      transition: transform 0.15s, background 0.15s;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .anomaly-pill:hover, .anomaly-pill.active {
+      transform: translateX(4px);
+      background: #fff1f2;
+      border-color: #fca5a5;
+    }
+    .anomaly-pill.accent-warn {
+      border-left-color: var(--accent-gold);
+    }
+
+    /* QUIZ CARDS (CHAPTER 5) */
+    .quiz-option {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      padding: 8px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.79rem;
+      margin-bottom: 6px;
+      transition: all 0.2s;
+      text-align: left;
+      width: 100%;
+    }
+    .quiz-option:hover {
+      background: #f0f9ff;
+      border-color: var(--accent-sky);
+    }
+
+    /* TELEMETRY METRIC BADGES */
+    .stat-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      background: #111827;
+      padding: 10px;
+      border-radius: 6px;
+      color: #fff;
+      font-family: monospace;
+      font-size: 0.74rem;
+      margin-top: 8px;
+    }
+    .stat-cell { display: flex; flex-direction: column; }
+    .stat-lbl { color: #94a3b8; font-size: 0.65rem; text-transform: uppercase; }
+    .stat-val { font-weight: bold; margin-top: 2px; }
+    .stat-val.red { color: var(--accent-red); }
+    .stat-val.green { color: var(--accent-green); }
+    .stat-val.blue { color: var(--accent-sky); }
+
+    /* POP-UP SIMULATION ANIMATIONS */
+    @keyframes pulseGlow {
+      0% { opacity: 0.3; }
+      100% { opacity: 0.85; }
+    }
+    .glow-pulse { animation: pulseGlow 1.8s infinite alternate ease-in-out; }
+
+    @keyframes conveyScroll {
+      0% { stroke-dashoffset: 0; }
+      100% { stroke-dashoffset: -40; }
+    }
+    .belt-move {
+      stroke-dasharray: 6, 6;
+      animation: conveyScroll 1.5s linear infinite;
+    }
+
+    /* PERSPECTIVE ROTATION SWITCH */
+    .perspective-toggle {
+      position: absolute;
+      bottom: 12px;
+      right: 14px;
+      z-index: 50;
+      background: rgba(15, 23, 42, 0.7);
+      border: 1px solid rgba(255,255,255,0.2);
+      color: #bae6fd;
+      font-size: 0.68rem;
+      padding: 3px 8px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    @media (max-width: 960px) {
+      .book-container {
+        grid-template-columns: 1fr;
+        min-height: auto;
+      }
+      .book-container::after { display: none; }
+      .left-page { border-right: none; border-bottom: 2px dashed #cbd5e1; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- TOP APP TOOLBAR -->
+  <header class="top-toolbar">
+    <div class="brand-title">
+      <h1>PT MAHAKAM NIAGA UTAMA — LIVING BOOK 3D</h1>
+      <span>ARENS CH. 14 / TAHUN BUKU 2024</span>
+    </div>
+
+    <div class="nav-controls">
+      <button class="nav-btn" id="btnPrev" onclick="changeChapter(-1)">◀ Bab Lalu</button>
+      <div class="chapter-indicator" id="chIndicator">BAB 1 / 5</div>
+      <button class="nav-btn" id="btnNext" onclick="changeChapter(1)">Bab Lanjut ▶</button>
+    </div>
+  </header>
+
+  <!-- 3D BOOK PRESENTATION STAGE -->
+  <main class="viewport-3d">
+    <div class="book-container" id="bookCanvas">
+      
+      <!-- HALAMAN KIRI (KONSEPTUAL, TEORI, FRAMEWORK ARENS) -->
+      <section class="page-sheet left-page">
+        <div>
+          <span class="badge-ch" id="leftBadge">BAB 1 // FUNGSI BISNIS</span>
+          <h2 class="ch-header" id="leftTitle">8 Fungsi Bisnis Siklus Penjualan &amp; Penagihan</h2>
+          <div id="leftBody">
+            <!-- Dynamic Left Page Content -->
+          </div>
+        </div>
+
+        <div id="leftFoot">
+          <div class="sticky-note" id="stickyBox">
+            💡 <b>Prinsip Kunci:</b> Pengakuan pendapatan wajib disahkan bukti pengiriman (Surat Jalan/BOL).
+          </div>
+        </div>
+      </section>
+
+      <!-- HALAMAN KANAN (LAB INTERAKTIF, SVG POP-UP RIG, SIMULASI 3D) -->
+      <section class="page-sheet right-page">
+        <div>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <span class="badge-ch" id="rightBadge">APARATUS MEKANIS POP-UP</span>
+            <span style="font-size:0.7rem; color:#64748b; font-family:monospace;" id="apparatusMode">RIG STATUS: NORMAL</span>
+          </div>
+          <h2 class="ch-header" style="font-size:1.15rem;" id="rightTitle">Pop-Up 3D: Konveyor Jalur Dokumen 8 Pos</h2>
+
+          <!-- SCREEN POP-UP CANVAS -->
+          <div class="popup-stage" id="popupBox">
+            <div class="stage-canvas" id="stageSvgMount">
+              <!-- Dynamically populated SVG with 3D isometric & pop-up mechanics -->
+            </div>
+            
+            <div class="telemetry-readout">
+              <span id="telemetryStream">STATUS: ONLINE // SISTEM MONITORING AUDIT AKTIF</span>
+              <span id="telemetryAux">DEV: 0.00 IDR</span>
+            </div>
+            <button class="perspective-toggle" onclick="toggleTilt()">🔄 Sudut 3D</button>
+          </div>
+        </div>
+
+        <!-- LAB CONTROL RIG -->
+        <div class="interaction-panel">
+          <div id="rightControls">
+            <!-- Dynamic chapter controls -->
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <script>
+    // AUDIT LIVING BOOK STATE ENGINE
+    let currentCh = 1;
+    let isTilted = false;
+    let activeTrapId = 1;
+    let quizAnswered = false;
+
+    // AUDIO SYNTHESIZER (NO EXTERNAL ASSETS NEEDED)
+    function playAudioTone(type) {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+
+        const now = ctx.currentTime;
+        if (type === 'page') {
+          // Paper swoosh sound
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(140, now);
+          osc.frequency.exponentialRampToValueAtTime(30, now + 0.18);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+          osc.start(now);
+          osc.stop(now + 0.18);
+        } else if (type === 'beep') {
+          // Relay or scanner click
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(620, now);
+          gain.gain.setValueAtTime(0.05, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+          osc.start(now);
+          osc.stop(now + 0.08);
+        } else if (type === 'alert') {
+          // Fault trap triggered
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(220, now);
+          osc.frequency.setValueAtTime(180, now + 0.1);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+          osc.start(now);
+          osc.stop(now + 0.25);
+        } else if (type === 'success') {
+          // Correct audit choice
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(440, now);
+          osc.frequency.setValueAtTime(880, now + 0.12);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+          osc.start(now);
+          osc.stop(now + 0.3);
+        }
+      } catch (e) {
+        // Fallback for silent security browser policies
+      }
+    }
+
+    // CHAPTER DOMAIN REPOSITORY
+    const chapterData = {
+      1: {
+        badge: "BAB 1 // ANATOMI SIKLUS",
+        title: "8 Fungsi Bisnis Siklus Penjualan & Penagihan",
+        body: `
+          <p class="section-desc">
+            Siklus penjualan dan penagihan (Arens et al. 18th Ed, Ch. 14) mengatur transfer hak kepemilikan barang/jasa kepada pembeli hingga pelunasan piutang moneter.
+          </p>
+          <div class="memo-card">
+            <strong>8 Pos Fungsi Bisnis Utama:</strong><br>
+            1. Pemrosesan Pesanan Pelanggan (Customer PO)<br>
+            2. Persetujuan Batas Kredit (Credit Approval)<br>
+            3. Pengiriman Barang Fisik (Shipping / BOL)<br>
+            4. Penagihan & Pencatatan Penjualan (Billing & Sales Journal)<br>
+            5. Pemrosesan & Pencatatan Penerimaan Kas (Cash Receipts)<br>
+            6. Pemrosesan Retur & Pengurangan Harga (Credit Memo)<br>
+            7. Penghapusan Piutang Tak Tertagih (Write-off Authorization)<br>
+            8. Pembentukan Cadangan Kerugian Piutang (Bad Debt Reserve)
+          </div>
+          <div class="reveal-box" onclick="toggleReveal('reveal1')">
+            <div class="reveal-header">
+              <span>🔍 Tebak & Uji Mitos Audit: Kapan Penjualan Boleh Diakui?</span>
+              <span id="icon-reveal1">▼</span>
+            </div>
+            <div class="reveal-content" id="reveal1">
+              <strong>❌ SALAH:</strong> Bukan saat faktur dicetak atau Sales Order diterima pembeli!<br>
+              <strong>✅ BENAR (PSAK 72 / IFRS 15):</strong> Pendapatan hanya sah diakui ketika <em>kewajiban pelaksanaan (performance obligation)</em> terpenuhi melalui bukti serah-terima fisik berupa <strong>Surat Jalan (Bill of Lading)</strong> terotorisasi.
+            </div>
+          </div>
+        `,
+        sticky: `💡 <b>Pemisahan Tugas COSO:</b> Fungsi otorisasi kredit harus terpisah mutlak dari fungsi kasir dan staf penagihan untuk mencegah kolusi piutang fiktif.`,
+        rightBadge: "SIMULASI POP-UP // CONVEYOR",
+        rightTitle: "Konveyor 8 Pos Dokumen & Sensor Otorisasi",
+        telemetry: "ALUR KERJA: 8 STASIUN SIAP // KECEPATAN SINKRONISASI: 100%",
+        aux: "STATUS: NORMAL",
+        controls: `
+          <div class="action-grid">
+            <button class="btn-action active" onclick="triggerConveyorStep(1)">1. Otorisasi Order</button>
+            <button class="btn-action" onclick="triggerConveyorStep(2)">2. Otorisasi Kredit</button>
+            <button class="btn-action" onclick="triggerConveyorStep(3)">3. Dispatch Surat Jalan</button>
+            <button class="btn-action" onclick="triggerConveyorStep(4)">4. Posting Jurnal</button>
+          </div>
+        `,
+        renderSvg: () => `
+          <svg viewBox="0 0 520 250" width="100%" height="100%">
+            <defs>
+              <linearGradient id="metalBelt" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#1e293b"/>
+                <stop offset="50%" stop-color="#475569"/>
+                <stop offset="100%" stop-color="#1e293b"/>
+              </linearGradient>
+            </defs>
+
+            <!-- Conveyor Frame 3D -->
+            <polygon points="30,130 490,130 460,180 10,180" fill="url(#metalBelt)" stroke="#64748b" stroke-width="1.5"/>
+            <!-- Moving conveyor track markers -->
+            <line x1="20" y1="155" x2="475" y2="155" stroke="#38bdf8" stroke-width="3" class="belt-move"/>
+
+            <!-- 8 Stations Markers -->
+            <!-- 1. Order -->
+            <circle cx="50" cy="120" r="14" fill="#0284c7" stroke="#bae6fd" stroke-width="2"/>
+            <text x="50" y="124" font-size="9" font-weight="bold" fill="#fff" text-anchor="middle">01</text>
+            <text x="50" y="200" font-size="8" fill="#94a3b8" text-anchor="middle">Order</text>
+
+            <!-- 2. Kredit -->
+            <circle id="nodeCredit" cx="110" cy="120" r="14" fill="#0284c7" stroke="#bae6fd" stroke-width="2"/>
+            <text x="110" y="124" font-size="9" font-weight="bold" fill="#fff" text-anchor="middle">02</text>
+            <text x="110" y="200" font-size="8" fill="#94a3b8" text-anchor="middle">Kredit</text>
+
+            <!-- 3. Shipping (BOL) -->
+            <circle id="nodeShip" cx="170" cy="120" r="14" fill="#0284c7" stroke="#bae6fd" stroke-width="2"/>
+            <text x="170" y="124" font-size="9" font-weight="bold" fill="#fff" text-anchor="middle">03</text>
+            <text x="170" y="200" font-size="8" fill="#94a3b8" text-anchor="middle">Kirim</text>
+
+            <!-- 4. Billing -->
+            <circle id="nodeBill" cx="230" cy="120" r="14" fill="#10b981" stroke="#a7f3d0" stroke-width="2"/>
+            <text x="230" y="124" font-size="9" font-weight="bold" fill="#fff" text-anchor="middle">04</text>
+            <text x="230" y="200" font-size="8" fill="#10b981" font-weight="bold" text-anchor="middle">Faktur</text>
+
+            <!-- 5. Cash -->
+            <circle cx="290" cy="120" r="14" fill="#0284c7" stroke="#bae6fd" stroke-width="2"/>
+            <text x="290" y="124" font-size="9" font-weight="bold" fill="#fff" text-anchor="middle">05</text>
+            <text x="290" y="200" font-size="8" fill="#94a3b8" text-anchor="middle">Kas</text>
+
+            <!-- 6. Retur -->
+            <circle cx="350" cy="120" r="14" fill="#0284c7" stroke="#bae6fd" stroke-width="2"/>
+            <text x="350" y="124" font-size="9" font-weight="bold" fill="#fff" text-anchor="middle">06</text>
+            <text x="350" y="200" font-size="8" fill="#94a3b8" text-anchor="middle">Retur</text>
+
+            <!-- 7. Hapus -->
+            <circle cx="410" cy="120" r="14" fill="#0284c7" stroke="#bae6fd" stroke-width="2"/>
+            <text x="410" y="124" font-size="9" font-weight="bold" fill="#fff" text-anchor="middle">07</text>
+            <text x="410" y="200" font-size="8" fill="#94a3b8" text-anchor="middle">Hapus</text>
+
+            <!-- 8. Cadangan -->
+            <circle cx="470" cy="120" r="14" fill="#0284c7" stroke="#bae6fd" stroke-width="2"/>
+            <text x="470" y="124" font-size="9" font-weight="bold" fill="#fff" text-anchor="middle">08</text>
+            <text x="470" y="200" font-size="8" fill="#94a3b8" text-anchor="middle">Cadang</text>
+
+            <!-- Document Capsule Pop-Up -->
+            <g id="conveyorCapsule" transform="translate(150, 45)" style="transition: transform 0.6s ease;">
+              <rect x="0" y="0" width="46" height="56" rx="4" fill="#faf6ee" stroke="#d97706" stroke-width="2"/>
+              <line x1="8" y1="12" x2="38" y2="12" stroke="#d97706" stroke-width="2"/>
+              <line x1="8" y1="20" x2="30" y2="20" stroke="#94a3b8" stroke-width="1.5"/>
+              <line x1="8" y1="28" x2="34" y2="28" stroke="#94a3b8" stroke-width="1.5"/>
+              <text x="23" y="44" font-size="7" font-weight="bold" fill="#0284c7" text-anchor="middle">BOL/SJ</text>
+            </g>
+          </svg>
+        `
+      },
+      2: {
+        badge: "BAB 2 // ARAH PENGUJIAN",
+        title: "Dual-Rail Testing: Vouching vs Tracing",
+        body: `
+          <p class="section-desc">
+            Arah penelusuran dokumen bukti audit ditentukan oleh asersi spesifik yang ingin dibuktikan (Arens Gambar 14-4).
+          </p>
+          <div class="memo-card">
+            <strong style="color:var(--accent-sky);">1. Rel Atas — VOUCHING (Backward Testing):</strong><br>
+            Arah: <em>Jurnal Penjualan ➔ Faktur ➔ Surat Jalan (BOL) ➔ PO Pelanggan</em>.<br>
+            • Menguji asersi <strong>Keterjadian (Occurrence)</strong>.<br>
+            • Bertujuan mendeteksi <strong>Faktur Fiktif / Overstatement</strong>.
+          </div>
+          <div class="memo-card">
+            <strong style="color:var(--accent-green);">2. Rel Bawah — TRACING (Forward Testing):</strong><br>
+            Arah: <em>Surat Jalan Fisik ➔ Faktur Penjualan ➔ Jurnal Penjualan</em>.<br>
+            • Menguji asersi <strong>Kelengkapan (Completeness)</strong>.<br>
+            • Bertujuan mendeteksi <strong>Pengiriman Tak Tercatat / Understatement</strong>.
+          </div>
+        `,
+        sticky: `💡 <b>Aturan Pengujian:</b> Tracing ke jurnal TIDAK BISA membuktikan Occurrence; sebaliknya, Vouching dari jurnal TIDAK BISA mendeteksi pengiriman yang sengaja tidak dicatat.`,
+        rightBadge: "POP-UP DUAL-RAIL RIG",
+        rightTitle: "Gantry Mekanis Uji Vouching & Tracing",
+        telemetry: "MODE: VOUCHING AKTIF // REL ATAS DITELUSURI MUNDUR",
+        aux: "TARGET: UJI OVERSTATEMENT",
+        controls: `
+          <div class="action-grid">
+            <button id="btnVouch" class="btn-action active" onclick="setDualRailMode('vouching')">▲ Uji Rel Vouching (Occurrence)</button>
+            <button id="btnTrace" class="btn-action" onclick="setDualRailMode('tracing')">▼ Uji Rel Tracing (Completeness)</button>
+          </div>
+        `,
+        renderSvg: () => `
+          <svg viewBox="0 0 520 250" width="100%" height="100%">
+            <!-- Top Rail (Vouching) -->
+            <line x1="60" y1="65" x2="460" y2="65" stroke="#38bdf8" stroke-width="8" stroke-linecap="round"/>
+            <line x1="60" y1="65" x2="460" y2="65" stroke="#0284c7" stroke-width="2" stroke-dasharray="8,8"/>
+            <text x="65" y="48" font-size="10" font-weight="bold" fill="#38bdf8">◀ REL ATAS: VOUCHING (Mundur dari Jurnal ke Bukti Fisik)</text>
+
+            <!-- Bottom Rail (Tracing) -->
+            <line x1="60" y1="185" x2="460" y2="185" stroke="#10b981" stroke-width="8" stroke-linecap="round"/>
+            <line x1="60" y1="185" x2="460" y2="185" stroke="#047857" stroke-width="2" stroke-dasharray="8,8"/>
+            <text x="65" y="210" font-size="10" font-weight="bold" fill="#10b981">REL BAWAH: TRACING (Maju dari Surat Jalan ke Jurnal) ▶</text>
+
+            <!-- Document Anchors -->
+            <!-- Left: Fisik Gudang -->
+            <rect x="25" y="105" width="60" height="40" rx="4" fill="#334155" stroke="#94a3b8"/>
+            <text x="55" y="123" font-size="8" fill="#fff" text-anchor="middle" font-weight="bold">SURAT JALAN</text>
+            <text x="55" y="135" font-size="7" fill="#94a3b8" text-anchor="middle">(BOL Fisik)</text>
+
+            <!-- Right: Jurnal Pembukuan -->
+            <rect x="435" y="105" width="60" height="40" rx="4" fill="#1e293b" stroke="#38bdf8"/>
+            <text x="465" y="123" font-size="8" fill="#38bdf8" text-anchor="middle" font-weight="bold">JURNAL</text>
+            <text x="465" y="135" font-size="7" fill="#94a3b8" text-anchor="middle">(Sales Ledger)</text>
+
+            <!-- Traversing Inspection Carriage Rig -->
+            <g id="gantryCarriage" transform="translate(380, 42)" style="transition: transform 0.6s cubic-bezier(0.3, 1.2, 0.3, 1);">
+              <rect x="-24" y="-12" width="48" height="24" rx="4" fill="#f8fafc" stroke="#0284c7" stroke-width="2"/>
+              <circle cx="0" cy="0" r="4" fill="#ef4444"/>
+              <line x1="0" y1="12" x2="0" y2="40" stroke="#ef4444" stroke-width="2" stroke-dasharray="3,2" class="glow-pulse"/>
+            </g>
+          </svg>
+        `
+      },
+      3: {
+        badge: "BAB 3 // TOC vs STOT",
+        title: "Uji Pengendalian (TOC) vs Substantif (STOT)",
+        body: `
+          <p class="section-desc">
+            Auditor merancang pengujian pengendalian untuk menilai efektivitas pencegahan sistem, serta uji substantif transaksi untuk memverifikasi salah saji rupiah.
+          </p>
+          <div class="memo-card">
+            <strong>Klem 3-Way Match Otomatis:</strong><br>
+            Sistem ERP membandingkan secara serentak 3 instrumen:
+            <ul style="padding-left:18px; margin-top:4px;">
+              <li><strong>Sales Order:</strong> Kuantitas & spesifikasi barang.</li>
+              <li><strong>Surat Jalan:</strong> Kuantitas aktual yang dikirimkan.</li>
+              <li><strong>Faktur Penjualan:</strong> Harga satuan resmi (Master Price List).</li>
+            </ul>
+          </div>
+          <div class="memo-card">
+            <strong>Automated Credit Limit Hard-Blocker:</strong><br>
+            Mencegah pencetakan Surat Jalan secara otomatis jika akumulasi piutang melebihi limit pagu kredit pembeli tanpa otorisasi tertulis Manajer Kredit.
+          </div>
+        `,
+        sticky: `💡 <b>Matriks Evaluasi:</b> Jika TOC gagal (efektivitas kontrol rendah), auditor WAJIB memperluas pengujian substantif (STOT dan konfirmasi piutang).`,
+        rightBadge: "SIMULATOR 3-WAY MATCH",
+        rightTitle: "Klem Verifikasi 3-Way Match & Credit Limit",
+        telemetry: "3-WAY MATCH: SINKRONISASI AKTIF // STATUS TOLERANSI: 0.00%",
+        aux: "ERP CHECK: LOCKED",
+        controls: `
+          <div class="action-grid">
+            <button class="btn-action active" onclick="runThreeWayMatch(true)">Jalankan Verifikasi Cocok (Valid)</button>
+            <button class="btn-action danger" onclick="runThreeWayMatch(false)">Simulasikan Mismatch Dokumen</button>
+          </div>
+        `,
+        renderSvg: () => `
+          <svg viewBox="0 0 520 250" width="100%" height="100%">
+            <!-- Scanner Base Rig -->
+            <rect x="70" y="30" width="380" height="180" rx="10" fill="#0b1120" stroke="#334155" stroke-width="2"/>
+            
+            <!-- 3 Document Apertures -->
+            <!-- Aperture 1: PO -->
+            <g transform="translate(100, 50)">
+              <rect x="0" y="0" width="80" height="90" rx="4" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
+              <text x="40" y="24" font-size="8" font-weight="bold" fill="#38bdf8" text-anchor="middle">SALES ORDER</text>
+              <text x="40" y="44" font-size="11" font-weight="bold" fill="#fff" text-anchor="middle">10 Unit</text>
+              <circle id="statusDot1" cx="40" cy="68" r="6" fill="#10b981"/>
+            </g>
+
+            <!-- Aperture 2: BOL -->
+            <g transform="translate(220, 50)">
+              <rect x="0" y="0" width="80" height="90" rx="4" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
+              <text x="40" y="24" font-size="8" font-weight="bold" fill="#38bdf8" text-anchor="middle">SURAT JALAN</text>
+              <text id="bolQtyText" x="40" y="44" font-size="11" font-weight="bold" fill="#fff" text-anchor="middle">10 Unit</text>
+              <circle id="statusDot2" cx="40" cy="68" r="6" fill="#10b981"/>
+            </g>
+
+            <!-- Aperture 3: INV -->
+            <g transform="translate(340, 50)">
+              <rect x="0" y="0" width="80" height="90" rx="4" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
+              <text x="40" y="24" font-size="8" font-weight="bold" fill="#38bdf8" text-anchor="middle">FAKTUR</text>
+              <text x="40" y="44" font-size="11" font-weight="bold" fill="#fff" text-anchor="middle">10 Unit</text>
+              <circle id="statusDot3" cx="40" cy="68" r="6" fill="#10b981"/>
+            </g>
+
+            <!-- Central Laser Alignment Sensor -->
+            <line id="laserLock" x1="100" y1="165" x2="420" y2="165" stroke="#10b981" stroke-width="3" stroke-linecap="round" class="glow-pulse"/>
+            <text id="matchLabel" x="260" y="195" font-size="10" font-weight="bold" fill="#10b981" text-anchor="middle">✓ 3-WAY MATCH PERFECTLY VERIFIED</text>
+          </svg>
+        `
+      },
+      4: {
+        badge: "BAB 4 // KASUS PT MAHAKAM (2024)",
+        title: "5 Perangkap Anomali & Jurnal Penyesuaian (AJE)",
+        body: `
+          <p class="section-desc">
+            Pemeriksaan substantif siklus penjualan PT Mahakam Niaga Utama per 31 Desember 2024 mengisolasi 5 anomali terukur:
+          </p>
+          <div class="anomaly-list">
+            <div class="anomaly-pill active accent-warn" onclick="selectAnomaly(1)">
+              <span>01. Toko Sinar Jaya (#INV-8802)</span>
+              <strong>Over-Limit Rp 33jt (Defisiensi)</strong>
+            </div>
+            <div class="anomaly-pill" onclick="selectAnomaly(2)">
+              <span>02. Toko Rejeki (#INV-8803)</span>
+              <strong>Markup Harga (-Rp 5.000.000)</strong>
+            </div>
+            <div class="anomaly-pill" onclick="selectAnomaly(3)">
+              <span>03. PT Bintang Terang (#INV-8804)</span>
+              <strong>Faktur Fiktif (-Rp 37.500.000)</strong>
+            </div>
+            <div class="anomaly-pill" onclick="selectAnomaly(4)">
+              <span>04. Toko Serba Ada (#SJ-7005)</span>
+              <strong>Unrecorded (+Rp 22.000.000)</strong>
+            </div>
+            <div class="anomaly-pill" onclick="selectAnomaly(5)">
+              <span>05. Toko Nusantara (#INV-8805)</span>
+              <strong>Cutoff Error (-Rp 15.000.000)</strong>
+            </div>
+          </div>
+          <div class="stat-strip">
+            <div class="stat-cell">
+              <span class="stat-lbl">Unadj Sales</span>
+              <span class="stat-val blue">Rp 3.750,0 M</span>
+            </div>
+            <div class="stat-cell">
+              <span class="stat-lbl">Net Adj (AJE)</span>
+              <span class="stat-val red">-Rp 35.500.000</span>
+            </div>
+            <div class="stat-cell">
+              <span class="stat-lbl">Audited Sales</span>
+              <span class="stat-val green">Rp 3.714,5 M</span>
+            </div>
+          </div>
+        `,
+        sticky: `💡 <b>Audit Net Impact:</b> Total koreksi bersih menurunkan Penjualan Bersih dan Piutang Usaha Bruto sebesar <b>Rp 35.500.000</b> (Audited AR = Rp 484.500.000).`,
+        rightBadge: "POP-UP 5 FAULT TRAPS RIG",
+        rightTitle: "Telemetri 5 Fault Traps & Financial Bridge",
+        telemetry: "PERANGKAP 01 AKTIF // TOKO SINAR JAYA: DEFISIENSI KREDIT",
+        aux: "NET AJE: -35.5M IDR",
+        controls: `
+          <div style="background:#0f172a; padding:10px; border-radius:6px; border:1px solid #334155;">
+            <div id="trapAjeSummary" style="font-size:0.75rem; color:#bae6fd; font-family:monospace; line-height:1.4;">
+              [KASUS 1]: Limit Kredit Rp 30jt dilampaui transaksi Rp 33jt tanpa otorisasi Kredit Manajer.<br>
+              <b style="color:#fbbf24;">AJE: Rp 0 (Kelemahan Pengendalian Internal TOC).</b>
+            </div>
+          </div>
+        `,
+        renderSvg: () => `
+          <svg viewBox="0 0 520 250" width="100%" height="100%">
+            <!-- Financial Balance Bridge -->
+            <line x1="40" y1="130" x2="480" y2="130" stroke="#475569" stroke-width="4"/>
+            
+            <!-- 5 Trap Chambers -->
+            <!-- Trap 1 -->
+            <g id="trapBox1" transform="translate(50, 80)" class="glow-pulse" style="cursor:pointer;" onclick="selectAnomaly(1)">
+              <rect x="0" y="0" width="70" height="70" rx="6" fill="#1e293b" stroke="#f59e0b" stroke-width="2"/>
+              <text x="35" y="24" font-size="8" font-weight="bold" fill="#fbbf24" text-anchor="middle">TRAP 01</text>
+              <text x="35" y="42" font-size="7" fill="#fff" text-anchor="middle">LIMIT CR</text>
+              <text x="35" y="58" font-size="8" fill="#f59e0b" font-weight="bold" text-anchor="middle">TOC Fail</text>
+            </g>
+
+            <!-- Trap 2 -->
+            <g id="trapBox2" transform="translate(135, 80)" style="cursor:pointer;" onclick="selectAnomaly(2)">
+              <rect x="0" y="0" width="70" height="70" rx="6" fill="#1e293b" stroke="#ef4444" stroke-width="2"/>
+              <text x="35" y="24" font-size="8" font-weight="bold" fill="#ef4444" text-anchor="middle">TRAP 02</text>
+              <text x="35" y="42" font-size="7" fill="#fff" text-anchor="middle">HARGA</text>
+              <text x="35" y="58" font-size="8" fill="#ef4444" font-weight="bold" text-anchor="middle">-5.0 Jt</text>
+            </g>
+
+            <!-- Trap 3 -->
+            <g id="trapBox3" transform="translate(225, 80)" style="cursor:pointer;" onclick="selectAnomaly(3)">
+              <rect x="0" y="0" width="70" height="70" rx="6" fill="#1e293b" stroke="#ef4444" stroke-width="2"/>
+              <text x="35" y="24" font-size="8" font-weight="bold" fill="#ef4444" text-anchor="middle">TRAP 03</text>
+              <text x="35" y="42" font-size="7" fill="#fff" text-anchor="middle">FIKTIF</text>
+              <text x="35" y="58" font-size="8" fill="#ef4444" font-weight="bold" text-anchor="middle">-37.5 Jt</text>
+            </g>
+
+            <!-- Trap 4 -->
+            <g id="trapBox4" transform="translate(315, 80)" style="cursor:pointer;" onclick="selectAnomaly(4)">
+              <rect x="0" y="0" width="70" height="70" rx="6" fill="#1e293b" stroke="#10b981" stroke-width="2"/>
+              <text x="35" y="24" font-size="8" font-weight="bold" fill="#10b981" text-anchor="middle">TRAP 04</text>
+              <text x="35" y="42" font-size="7" fill="#fff" text-anchor="middle">UNREC</text>
+              <text x="35" y="58" font-size="8" fill="#10b981" font-weight="bold" text-anchor="middle">+22.0 Jt</text>
+            </g>
+
+            <!-- Trap 5 -->
+            <g id="trapBox5" transform="translate(405, 80)" style="cursor:pointer;" onclick="selectAnomaly(5)">
+              <rect x="0" y="0" width="70" height="70" rx="6" fill="#1e293b" stroke="#ef4444" stroke-width="2"/>
+              <text x="35" y="24" font-size="8" font-weight="bold" fill="#ef4444" text-anchor="middle">TRAP 05</text>
+              <text x="35" y="42" font-size="7" fill="#fff" text-anchor="middle">CUTOFF</text>
+              <text x="35" y="58" font-size="8" fill="#ef4444" font-weight="bold" text-anchor="middle">-15.0 Jt</text>
+            </g>
+
+            <!-- Dynamic Telemetry Pointer Needle -->
+            <g transform="translate(260, 215)">
+              <circle cx="0" cy="0" r="18" fill="#0284c7" stroke="#bae6fd" stroke-width="2"/>
+              <text id="activeTrapNum" x="0" y="4" font-size="10" font-weight="bold" fill="#fff" text-anchor="middle">#1</text>
+            </g>
+          </svg>
+        `
+      },
+      5: {
+        badge: "BAB 5 // LAB SIMULASI & EVALUASI",
+        title: "Laboratorium Keputusan Audit & Rating Evaluasi",
+        body: `
+          <p class="section-desc">
+            Uji integritas profesional auditor: Buktikan pemahaman Anda atas perlakuan audit kasus PT Mahakam Niaga Utama.
+          </p>
+          <div class="memo-card" style="background:#ffffff;">
+            <strong>Skenario Tantangan Riil:</strong><br>
+            Pelanggan <em>PT Bintang Terang (#INV-8804)</em> dicatat berhutang Rp 37.500.000 pada 31 Des 2024. Saat dilakukan audit fisik, lembar Surat Jalan TIDAK DITEMUKAN di arsip gudang maupun ekspedisi.<br>
+            <br>
+            <em>Apa langkah audit paling tepat menurut standar ISA/Arens?</em>
+          </div>
+          <div>
+            <button class="quiz-option" onclick="submitChallenge(1)">A. Menerima transaksi karena Faktur resmi ditandatangani staf akuntansi.</button>
+            <button class="quiz-option" onclick="submitChallenge(2)">B. Menerbitkan AJE-02: Batalkan Penjualan dan Piutang (Dr. Penjualan / Cr. Piutang Rp 37,5 Juta).</button>
+            <button class="quiz-option" onclick="submitChallenge(3)">C. Menghapuskannya langsung ke Beban Kerugian Piutang tanpa membatalkan penjualan.</button>
+          </div>
+          <div id="quizFeedback" style="margin-top:10px; font-size:0.8rem; font-weight:600;"></div>
+        `,
+        sticky: `💡 <b>Prosedur Konfirmasi Positif:</b> Terhadap anomali PT Bintang Terang, auditor wajib mengirimkan surat konfirmasi positif ke pihak ketiga independen.`,
+        rightBadge: "POP-UP SCORE RIG",
+        rightTitle: "Interactive Challenge Engine & Bintang Audit",
+        telemetry: "SIMULASI EVALUASI: MENUNGGU KEPUTUSAN AUDITOR",
+        aux: "SKOR: 100/100",
+        controls: `
+          <div class="action-grid">
+            <button class="btn-action active" onclick="resetChallenge()">Ulangi Pertanyaan Lab</button>
+            <button class="btn-action" style="background:#10b981; border-color:#34d399;" onclick="finishFinalAudit()">Cetak Sertifikasi Kompetensi</button>
+          </div>
+        `,
+        renderSvg: () => `
+          <svg viewBox="0 0 520 250" width="100%" height="100%">
+            <!-- Gold Medal 3D Pop-Up Structure -->
+            <polygon points="260,30 280,85 338,85 292,120 310,175 260,140 210,175 228,120 182,85 240,85" fill="#f59e0b" stroke="#fde68a" stroke-width="3"/>
+            
+            <circle cx="260" cy="110" r="32" fill="#78350f" stroke="#fde047" stroke-width="2"/>
+            <text x="260" y="115" font-size="16" font-weight="bold" fill="#fde047" text-anchor="middle">A+</text>
+
+            <rect x="130" y="185" width="260" height="40" rx="6" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
+            <text id="evalBadgeText" x="260" y="210" font-size="11" font-weight="bold" fill="#38bdf8" text-anchor="middle">★★★★★ AUDIT EXCELLENCE</text>
+          </svg>
+        `
+      }
+    };
+
+    // UPDATE RENDER PAGE
+    function updateBookView() {
+      const ch = chapterData[currentCh];
+
+      // Update Left Page
+      document.getElementById('leftBadge').innerText = ch.badge;
+      document.getElementById('leftTitle').innerText = ch.title;
+      document.getElementById('leftBody').innerHTML = ch.body;
+      document.getElementById('stickyBox').innerHTML = ch.sticky;
+
+      // Update Right Page
+      document.getElementById('rightBadge').innerText = ch.rightBadge;
+      document.getElementById('rightTitle').innerText = ch.rightTitle;
+      document.getElementById('stageSvgMount').innerHTML = ch.renderSvg();
+      document.getElementById('telemetryStream').innerText = ch.telemetry;
+      document.getElementById('telemetryAux').innerText = ch.aux;
+      document.getElementById('rightControls').innerHTML = ch.controls;
+
+      // Update Header
+      document.getElementById('chIndicator').innerText = `BAB ${currentCh} / 5`;
+      document.getElementById('btnPrev').disabled = (currentCh === 1);
+      document.getElementById('btnNext').disabled = (currentCh === 5);
+
+      // Play paper flip
+      playAudioTone('page');
+    }
+
+    // NAVIGATION
+    function changeChapter(dir) {
+      const next = currentCh + dir;
+      if (next >= 1 && next <= 5) {
+        currentCh = next;
+        updateBookView();
+      }
+    }
+
+    // TOGGLE PREDICT & REVEAL
+    function toggleReveal(id) {
+      const elem = document.getElementById(id);
+      const icon = document.getElementById('icon-' + id);
+      if (elem.style.display === 'block') {
+        elem.style.display = 'none';
+        if (icon) icon.innerText = '▼';
+      } else {
+        elem.style.display = 'block';
+        if (icon) icon.innerText = '▲';
+        playAudioTone('beep');
+      }
+    }
+
+    // 3D PERSPECTIVE TILT
+    function toggleTilt() {
+      const book = document.getElementById('bookCanvas');
+      isTilted = !isTilted;
+      if (isTilted) {
+        book.style.transform = 'rotateX(8deg) rotateY(-4deg)';
+      } else {
+        book.style.transform = 'none';
+      }
+      playAudioTone('beep');
+    }
+
+    // CHAPTER 1 INTERACTION (CONVEYOR)
+    function triggerConveyorStep(step) {
+      playAudioTone('beep');
+      const capsule = document.getElementById('conveyorCapsule');
+      const telemetry = document.getElementById('telemetryStream');
+      const posMap = {
+        1: { x: 30, text: "POS 1: CUSTOMER ORDER DITERIMA & DIVALIDASI SISTEM" },
+        2: { x: 90, text: "POS 2: LIMIT KREDIT DICEK TERHADAP MASTER FILE" },
+        3: { x: 150, text: "POS 3: SURAT JALAN (BOL) DITERBITKAN OLEH GUDANG" },
+        4: { x: 210, text: "POS 4: FAKTUR DICETAK & JURNAL PENJUALAN DI-POSTING" }
+      };
+
+      if (capsule && posMap[step]) {
+        capsule.style.transform = `translate(${posMap[step].x}px, 45px)`;
+        telemetry.innerText = posMap[step].text;
+      }
+    }
+
+    // CHAPTER 2 INTERACTION (DUAL-RAIL)
+    function setDualRailMode(mode) {
+      const carriage = document.getElementById('gantryCarriage');
+      const btnV = document.getElementById('btnVouch');
+      const btnT = document.getElementById('btnTrace');
+      const telemetry = document.getElementById('telemetryStream');
+      const aux = document.getElementById('telemetryAux');
+
+      playAudioTone('beep');
+      if (mode === 'vouching') {
+        btnV.classList.add('active');
+        btnT.classList.remove('active');
+        carriage.style.transform = 'translate(380px, 42px)';
+        telemetry.innerText = "MODE: VOUCHING // MENGUJI KETERJADIAN (MUNDUR KE SURAT JALAN)";
+        aux.innerText = "ANTI-OVERSTATEMENT";
+        setTimeout(() => {
+          carriage.style.transform = 'translate(80px, 42px)';
+        }, 150);
+      } else {
+        btnT.classList.add('active');
+        btnV.classList.remove('active');
+        carriage.style.transform = 'translate(80px, 162px)';
+        telemetry.innerText = "MODE: TRACING // MENGUJI KELENGKAPAN (MAJU KE JURNAL PENJUALAN)";
+        aux.innerText = "ANTI-UNDERSTATEMENT";
+        setTimeout(() => {
+          carriage.style.transform = 'translate(380px, 162px)';
+        }, 150);
+      }
+    }
+
+    // CHAPTER 3 INTERACTION (3-WAY MATCH)
+    function runThreeWayMatch(isValid) {
+      const dot2 = document.getElementById('statusDot2');
+      const qtyText = document.getElementById('bolQtyText');
+      const laser = document.getElementById('laserLock');
+      const label = document.getElementById('matchLabel');
+      const telemetry = document.getElementById('telemetryStream');
+
+      if (isValid) {
+        playAudioTone('success');
+        dot2.setAttribute('fill', '#10b981');
+        qtyText.innerText = "10 Unit";
+        laser.setAttribute('stroke', '#10b981');
+        label.innerText = "✓ 3-WAY MATCH PERFECTLY VERIFIED";
+        label.setAttribute('fill', '#10b981');
+        telemetry.innerText = "VERIFIKASI SUKSES: PO, BOL, DAN FAKTUR SESUAI (10 UNIT)";
+      } else {
+        playAudioTone('alert');
+        dot2.setAttribute('fill', '#ef4444');
+        qtyText.innerText = "08 Unit";
+        laser.setAttribute('stroke', '#ef4444');
+        label.innerText = "⚠ MISMATCH DETECTED: SURAT JALAN BEDA KUANTITAS!";
+        label.setAttribute('fill', '#ef4444');
+        telemetry.innerText = "PERINGATAN ERP: KUANTITAS FISIK (8) TIDAK SAMA DENGAN FAKTUR (10)!";
+      }
+    }
+
+    // CHAPTER 4 INTERACTION (5 ANOMALIES)
+    function selectAnomaly(id) {
+      activeTrapId = id;
+      playAudioTone('alert');
+
+      // Update pills
+      const pills = document.querySelectorAll('.anomaly-pill');
+      pills.forEach((p, idx) => {
+        if (idx + 1 === id) p.classList.add('active');
+        else p.classList.remove('active');
+      });
+
+      // Update pointer
+      const ptr = document.getElementById('activeTrapNum');
+      if (ptr) ptr.innerText = `#${id}`;
+
+      // Reset chamber glows
+      for (let i = 1; i <= 5; i++) {
+        const b = document.getElementById('trapBox' + i);
+        if (b) {
+          if (i === id) b.classList.add('glow-pulse');
+          else b.classList.remove('glow-pulse');
+        }
+      }
+
+      // Details mapping
+      const summaries = {
+        1: {
+          txt: "[ANOMALI 1 // Toko Sinar Jaya]: Pagu kredit Rp 30 Jt ditembus Rp 33 Jt (#INV-8802) tanpa otorisasi Kredit Manajer.<br><b style='color:#fbbf24;'>AJE: Rp 0 (Kelemahan Kontrol TOC / Internal Control Deficiency).</b>",
+          tel: "TRAP 01: PELAMPAUAN PLAFON KREDIT // BUTUH PERBAIKAN PENGENDALIAN ERP",
+          aux: "AJE: Rp 0"
+        },
+        2: {
+          txt: "[ANOMALI 2 // Toko Rejeki]: Ditagih Rp 3,5 Jt/unit padahal harga resmi Rp 3,0 Jt/unit (#INV-8803). Overstatement Rp 5 Jt.<br><b style='color:#ef4444;'>AJE-01: Dr. Penjualan Rp 5.000.000 / Cr. Piutang Usaha Rp 5.000.000</b>",
+          tel: "TRAP 02: OVERSTATEMENT HARGA // KOREKSI PENDAPATAN DRAFT DITERBITKAN",
+          aux: "AJE: -Rp 5.000.000"
+        },
+        3: {
+          txt: "[ANOMALI 3 // PT Bintang Terang]: Faktur #INV-8804 (Rp 37,5 Jt) dicatat 31 Des tanpa ada Surat Jalan (Faktur Fiktif).<br><b style='color:#ef4444;'>AJE-02: Dr. Penjualan Rp 37.500.000 / Cr. Piutang Usaha Rp 37.500.000</b>",
+          tel: "TRAP 03: FAKTUR FIKTIF TANPA SURAT JALAN // VIOLATION OF OCCURRENCE",
+          aux: "AJE: -Rp 37.500.000"
+        },
+        4: {
+          txt: "[ANOMALI 4 // Toko Serba Ada]: Barang dikirim sah 31 Des (#SJ-7005 Rp 22 Jt) tapi belum dibukukan (Unrecorded Sales).<br><b style='color:#10b981;'>AJE-03: Dr. Piutang Usaha Rp 22.000.000 / Cr. Penjualan Rp 22.000.000</b>",
+          tel: "TRAP 04: PENGIRIMAN BELUM TERCATAT // PENAMBAHAN PENJUALAN DESEMBER",
+          aux: "AJE: +Rp 22.000.000"
+        },
+        5: {
+          txt: "[ANOMALI 5 // Toko Nusantara]: Barang dikirim 3 Jan 2025 tapi dicatat 30 Des 2024 (#INV-8805 Rp 15 Jt). Pisah Batas (Cutoff).<br><b style='color:#ef4444;'>AJE-04: Dr. Penjualan Rp 15.000.000 / Cr. Piutang Usaha Rp 15.000.000</b>",
+          tel: "TRAP 05: CUTOFF ERROR // PENGELUARAN 2025 DICATAT DI 2024 DIBATALKAN",
+          aux: "AJE: -Rp 15.000.000"
+        }
+      };
+
+      const s = summaries[id];
+      document.getElementById('trapAjeSummary').innerHTML = s.txt;
+      document.getElementById('telemetryStream').innerText = s.tel;
+      document.getElementById('telemetryAux').innerText = s.aux;
+    }
+
+    // CHAPTER 5 CHALLENGE ENGINE
+    function submitChallenge(option) {
+      const fb = document.getElementById('quizFeedback');
+      const badge = document.getElementById('evalBadgeText');
+
+      if (option === 2) {
+        playAudioTone('success');
+        fb.style.color = "#10b981";
+        fb.innerHTML = "✓ <b>KEPUTUSAN AUDITOR TEPAT (+100 BINTANG):</b> Karena barang fisik belum berpindah, penjualan melanggar asersi Keterjadian (Occurrence) dan wajib dibatalkan via AJE-02.";
+        badge.innerText = "★★★★★ AUDIT MASTER SCORE 100/100";
+        badge.setAttribute('fill', '#10b981');
+      } else {
+        playAudioTone('alert');
+        fb.style.color = "#ef4444";
+        fb.innerHTML = "✗ <b>KEPUTUSAN KURANG TEPAT:</b> Pengakuan pendapatan hanya sah jika ada bukti pengiriman fisik sah (Surat Jalan/BOL).";
+      }
+    }
+
+    function resetChallenge() {
+      playAudioTone('beep');
+      const fb = document.getElementById('quizFeedback');
+      if (fb) fb.innerText = "";
+    }
+
+    function finishFinalAudit() {
+      playAudioTone('success');
+      alert("Sertifikasi Kompetensi Terverifikasi!\n\nAuditor: Professional In-Charge\nEntitas: PT Mahakam Niaga Utama (2024)\nStandar: Arens Chapter 14 (Sales & Collection Cycle)\nHasil: Unadjusted Net Sales Rp 3.750.000.000 disesuaikan menjadi Audited Net Sales Rp 3.714.500.000.");
+    }
+
+    // INITIAL LOAD
+    window.addEventListener('DOMContentLoaded', () => {
+      updateBookView();
+    });
+  </script>
+</body>
+</html>

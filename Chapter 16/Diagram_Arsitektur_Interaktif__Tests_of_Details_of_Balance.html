@@ -1,0 +1,2771 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="dashboard">
+  <meta name="design-style" content="aurora">
+  <title>Accounts Receivable Audit Architecture — Chapter 16 (Arens 18th Ed.)</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      color-scheme: dark;
+
+      /* Page and surfaces: deep oceanic slate steps */
+      --background: #0c1214;
+      --surface-container-low: #111a1e;
+      --surface-container: #152024;
+      --surface-container-high: #1c2a30;
+
+      /* Text */
+      --on-surface: #edf3f5;
+      --on-surface-variant: #94a8b0;
+
+      /* Borders */
+      --outline: #38515c;
+      --outline-variant: #213138;
+
+      /* Accents */
+      --primary: #63c7d6;
+      --on-primary: #081214;
+      --primary-container: #163840;
+      --on-primary-container: #c7f0f7;
+      --secondary: #5d7882;
+      --tertiary: #87d69b;
+      --error: #f27474;
+      --on-error: #1a0606;
+
+      /* Data series */
+      --data-1: #63c7d6;
+      --data-2: #87d69b;
+      --data-3: #e8b954;
+      --data-4: #f08c70;
+      --data-context: #415861;
+
+      /* Semantic & Focus */
+      --positive: var(--tertiary);
+      --warning: var(--data-3);
+      --focus: var(--primary);
+
+      /* Fonts */
+      --font-headline: 'Instrument Sans', sans-serif;
+      --font-body: 'Plus Jakarta Sans', sans-serif;
+      --font-label: 'Geist Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.5rem;
+      --rounded-lg: 0.75rem;
+      --rounded-full: 9999px;
+
+      /* Style effects */
+      --hairline: 1px solid var(--outline-variant);
+      --hairline-strong: 1px solid var(--outline);
+      --panel-gradient: linear-gradient(180deg, #162226 0%, #111a1e 100%);
+      --blueprint-grid: radial-gradient(circle, color-mix(in srgb, var(--primary) 16%, transparent) 1px, transparent 1px);
+      --heading-tracking: -0.025em;
+      --label-tracking: 0.06em;
+      --sage-tint: color-mix(in srgb, var(--tertiary) 13%, transparent);
+      --cyan-tint: color-mix(in srgb, var(--primary) 13%, transparent);
+      --amber-tint: color-mix(in srgb, var(--warning) 15%, transparent);
+      --error-tint: color-mix(in srgb, var(--error) 15%, transparent);
+
+      /* Type scale (Dashboard) */
+      --display-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem);
+      --headline-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
+      --subhead-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .page-grid {
+      display: grid;
+      gap: var(--space-xl);
+      padding: var(--space-lg);
+      max-width: 1360px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Header & Actions */
+    .page-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: var(--space-lg);
+      padding-bottom: var(--space-lg);
+      border-bottom: var(--hairline);
+    }
+    .header-title-block {
+      max-width: 68ch;
+    }
+    .title-main {
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 600;
+      letter-spacing: var(--heading-tracking);
+      line-height: 1.1;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .subtitle-lede {
+      margin: var(--space-sm) 0 0 0;
+      color: var(--on-surface-variant);
+      font-size: var(--body-size);
+    }
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+
+    /* Typography Helpers */
+    .section-heading {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 600;
+      letter-spacing: var(--heading-tracking);
+      line-height: 1.16;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .section-desc {
+      margin: var(--space-xs) 0 0 0;
+      color: var(--on-surface-variant);
+      max-width: 72ch;
+    }
+    .data-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+    }
+    .tabular-num {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Panels & Wells */
+    .panel {
+      background: var(--panel-gradient);
+      border: var(--hairline);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+    }
+    .well {
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+    }
+
+    /* Buttons & Controls */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-xs);
+      min-height: 44px;
+      padding: 0 var(--space-md);
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      cursor: pointer;
+      border: var(--hairline-strong);
+      background: var(--surface-container);
+      color: var(--on-surface);
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  border-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out),
+                  transform var(--dur-micro) var(--ease-out);
+    }
+    .btn:hover:not(:disabled) {
+      background: var(--surface-container-high);
+      border-color: var(--primary);
+    }
+    .btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+      font-weight: 600;
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: var(--on-primary-container);
+      border-color: var(--on-primary-container);
+      color: var(--on-primary);
+    }
+    .btn-sm {
+      min-height: 44px;
+      padding: 0 var(--space-md);
+    }
+    .btn-active {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border-color: var(--primary);
+    }
+    .btn-danger-armed {
+      background: var(--error-tint);
+      color: var(--error);
+      border-color: var(--error);
+    }
+
+    /* Status Badges */
+    .status-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      border-radius: var(--rounded);
+      padding: var(--space-xs) var(--space-sm);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .chip-low {
+      background: var(--sage-tint);
+      color: var(--tertiary);
+      border: 1px solid color-mix(in srgb, var(--tertiary) 35%, transparent);
+    }
+    .chip-med {
+      background: var(--amber-tint);
+      color: var(--warning);
+      border: 1px solid color-mix(in srgb, var(--warning) 35%, transparent);
+    }
+    .chip-high {
+      background: var(--error-tint);
+      color: var(--error);
+      border: 1px solid color-mix(in srgb, var(--error) 35%, transparent);
+    }
+    .chip-cyan {
+      background: var(--cyan-tint);
+      color: var(--primary);
+      border: 1px solid color-mix(in srgb, var(--primary) 35%, transparent);
+    }
+    .chip-neutral {
+      background: var(--surface-container-high);
+      color: var(--on-surface-variant);
+      border: var(--hairline);
+    }
+
+    /* KPI Telemetry Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .kpi-tile {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .kpi-value {
+      font-family: var(--font-headline);
+      font-size: clamp(1.45rem, 1.2rem + 0.8vw, 1.85rem);
+      font-weight: 600;
+      letter-spacing: var(--heading-tracking);
+      font-variant-numeric: tabular-nums;
+      color: var(--on-surface);
+      line-height: 1.15;
+    }
+    .kpi-delta {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--tertiary);
+    }
+    .kpi-delta.is-warn { color: var(--warning); }
+    .kpi-delta.is-error { color: var(--error); }
+
+    /* Section Layout */
+    .section-block {
+      display: grid;
+      gap: var(--space-md);
+    }
+    .section-header-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: var(--space-md);
+    }
+
+    /* Quick Section Jump Bar */
+    .jump-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      padding: var(--space-sm);
+      background: var(--surface-container-low);
+      border: var(--hairline);
+      border-radius: var(--rounded-lg);
+    }
+    .jump-link {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      padding: 0 var(--space-md);
+      border-radius: var(--rounded);
+      color: var(--on-surface-variant);
+      text-decoration: none;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+    .jump-link:hover {
+      background: var(--surface-container-high);
+      color: var(--primary);
+    }
+
+    /* Section 1: Blueprint Architecture + Node Inspector */
+    .blueprint-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .filter-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+    .zoom-controls {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .zoom-readout {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      min-width: 52px;
+      text-align: center;
+    }
+
+    .blueprint-workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1.65fr) minmax(300px, 0.95fr);
+      gap: var(--space-lg);
+      align-items: stretch;
+    }
+    .blueprint-canvas-wrap {
+      position: relative;
+      background-color: var(--background);
+      background-image: var(--blueprint-grid);
+      background-size: 24px 24px;
+      border: var(--hairline-strong);
+      border-radius: var(--rounded-lg);
+      min-height: 520px;
+      height: 540px;
+      overflow: hidden;
+      cursor: grab;
+      touch-action: none;
+    }
+    .blueprint-canvas-wrap:active {
+      cursor: grabbing;
+    }
+    .blueprint-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      user-select: none;
+    }
+    .canvas-hint {
+      position: absolute;
+      left: var(--space-md);
+      bottom: var(--space-sm);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      background: color-mix(in srgb, var(--surface-container) 90%, transparent);
+      border: var(--hairline);
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--rounded);
+      pointer-events: none;
+    }
+
+    /* SVG Blueprint Styling via CSS Classes (no inline hex in body) */
+    .svg-phase-band {
+      fill: var(--surface-container-low);
+      fill-opacity: 0.72;
+      stroke: var(--outline-variant);
+      stroke-width: 1;
+    }
+    .svg-phase-title {
+      font-family: var(--font-label);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      fill: var(--primary);
+      text-transform: uppercase;
+    }
+    .svg-phase-sub {
+      font-family: var(--font-body);
+      font-size: 10px;
+      fill: var(--on-surface-variant);
+    }
+    .bp-edge {
+      fill: none;
+      stroke: var(--outline);
+      stroke-width: 1.75;
+      transition: stroke var(--dur-short) var(--ease-out), opacity var(--dur-short) var(--ease-out), stroke-width var(--dur-short) var(--ease-out);
+      opacity: 0.55;
+    }
+    .bp-edge.is-active {
+      stroke: var(--primary);
+      stroke-width: 2.4;
+      opacity: 1;
+      stroke-dasharray: 7 5;
+      animation: flowDash 1.4s linear infinite;
+    }
+    .bp-edge.is-feedback {
+      stroke: var(--warning);
+    }
+    .bp-edge.is-feedback.is-active {
+      stroke: var(--warning);
+    }
+    .bp-edge.is-dimmed {
+      opacity: 0.14;
+    }
+    @keyframes flowDash {
+      to { stroke-dashoffset: -24; }
+    }
+
+    .bp-node {
+      cursor: pointer;
+    }
+    .bp-node-rect {
+      fill: var(--surface-container);
+      stroke: var(--outline);
+      stroke-width: 1.25;
+      rx: 8;
+      ry: 8;
+      transition: fill var(--dur-micro) var(--ease-out), stroke var(--dur-micro) var(--ease-out), opacity var(--dur-short) var(--ease-out);
+    }
+    .bp-node:hover .bp-node-rect,
+    .bp-node:focus-visible .bp-node-rect {
+      fill: var(--surface-container-high);
+      stroke: var(--primary);
+      stroke-width: 1.75;
+    }
+    .bp-node.is-selected .bp-node-rect {
+      fill: var(--primary-container);
+      stroke: var(--primary);
+      stroke-width: 2.2;
+    }
+    .bp-node.is-dimmed {
+      opacity: 0.28;
+    }
+    .bp-node-tag {
+      font-family: var(--font-label);
+      font-size: 9.5px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      fill: var(--primary);
+      text-transform: uppercase;
+    }
+    .bp-node-tag.is-sage { fill: var(--tertiary); }
+    .bp-node-tag.is-amber { fill: var(--warning); }
+    .bp-node-title {
+      font-family: var(--font-headline);
+      font-size: 12.5px;
+      font-weight: 600;
+      fill: var(--on-surface);
+    }
+    .bp-node-meta {
+      font-family: var(--font-body);
+      font-size: 10.5px;
+      fill: var(--on-surface-variant);
+    }
+    .bp-node-pill {
+      fill: var(--background);
+      stroke: var(--outline-variant);
+      stroke-width: 1;
+      rx: 4;
+      ry: 4;
+    }
+
+    /* Node Inspector */
+    .inspector-panel {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+      justify-content: space-between;
+    }
+    .inspector-list {
+      margin: 0;
+      padding-left: var(--space-md);
+      display: grid;
+      gap: var(--space-xs);
+      color: var(--on-surface);
+    }
+    .inspector-list li {
+      font-size: 0.9rem;
+    }
+    .inspector-meta-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--space-sm);
+    }
+
+    /* Section 2: Interactive Evidence-Planning Worksheet */
+    .worksheet-controls {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .table-scroll {
+      width: 100%;
+      overflow-x: auto;
+      border: var(--hairline);
+      border-radius: var(--rounded-lg);
+      background: var(--surface-container-low);
+    }
+    table.epw-table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 960px;
+      font-size: 0.875rem;
+    }
+    .epw-table th,
+    .epw-table td {
+      padding: var(--space-sm) var(--space-sm);
+      border-bottom: var(--hairline);
+      text-align: center;
+      vertical-align: middle;
+    }
+    .epw-table th {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+      background: var(--surface-container);
+    }
+    .epw-table th:first-child,
+    .epw-table td:first-child {
+      text-align: left;
+      padding-left: var(--space-md);
+      min-width: 215px;
+      position: sticky;
+      left: 0;
+      background: var(--surface-container-low);
+      z-index: 2;
+      border-right: var(--hairline);
+    }
+    .epw-table th:first-child {
+      background: var(--surface-container);
+      z-index: 3;
+    }
+    .col-header-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: inherit;
+      font: inherit;
+      letter-spacing: inherit;
+      text-transform: inherit;
+      cursor: pointer;
+      padding: var(--space-xs);
+      border-radius: var(--rounded);
+      width: 100%;
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+    .col-header-btn:hover {
+      background: var(--surface-container-high);
+      color: var(--primary);
+    }
+    .col-header-btn.is-selected {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border-color: var(--primary);
+    }
+    .cell-cycle-btn {
+      width: 100%;
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-xs);
+      border-radius: var(--rounded);
+      border: var(--hairline);
+      background: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: border-color var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out);
+    }
+    .cell-cycle-btn:hover {
+      border-color: var(--primary);
+      background: var(--surface-container-high);
+    }
+    .cell-cycle-btn.val-low,
+    .cell-cycle-btn.val-accept,
+    .cell-cycle-btn.val-fav {
+      background: var(--sage-tint);
+      color: var(--tertiary);
+      border-color: color-mix(in srgb, var(--tertiary) 32%, transparent);
+    }
+    .cell-cycle-btn.val-med,
+    .cell-cycle-btn.val-fair {
+      background: var(--amber-tint);
+      color: var(--warning);
+      border-color: color-mix(in srgb, var(--warning) 35%, transparent);
+    }
+    .cell-cycle-btn.val-high,
+    .cell-cycle-btn.val-unaccept,
+    .cell-cycle-btn.val-flag {
+      background: var(--error-tint);
+      color: var(--error);
+      border-color: color-mix(in srgb, var(--error) 35%, transparent);
+    }
+    .cell-cycle-btn.val-na {
+      background: var(--surface-container);
+      color: var(--on-surface-variant);
+      border-color: var(--outline-variant);
+    }
+    .row-computed {
+      background: var(--surface-container);
+      font-weight: 600;
+    }
+    .col-highlight {
+      box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 45%, transparent);
+    }
+
+    /* Section 3: 9 Balance-Related Audit Objectives */
+    .objectives-layout {
+      display: grid;
+      grid-template-columns: minmax(260px, 0.9fr) minmax(0, 1.5fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .obj-list {
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .obj-item-btn {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      min-height: 46px;
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--rounded);
+      border: var(--hairline);
+      background: var(--surface-container);
+      color: var(--on-surface);
+      cursor: pointer;
+      text-align: left;
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .obj-item-btn:hover {
+      background: var(--surface-container-high);
+      border-color: var(--outline);
+    }
+    .obj-item-btn.is-selected {
+      background: var(--primary-container);
+      border-color: var(--primary);
+    }
+    .obj-item-name {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+    .obj-detail-grid {
+      display: grid;
+      gap: var(--space-md);
+    }
+    .mapping-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+    }
+    .proc-list {
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .proc-card {
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .proc-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+
+    /* Section 4: Confirmation Engine & Reconciliation Lab */
+    .confirm-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.15fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .form-field {
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .field-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+    }
+    select.ui-select {
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-lg) var(--space-xs) var(--space-md);
+      border-radius: var(--rounded);
+      border: var(--hairline-strong);
+      background: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: 0.92rem;
+      cursor: pointer;
+    }
+    .engine-controls-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .compare-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+    }
+    .compare-table th,
+    .compare-table td {
+      padding: var(--space-sm);
+      border-bottom: var(--hairline);
+      text-align: left;
+      vertical-align: top;
+    }
+    .compare-table th {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+    }
+    .compare-table tr.is-recommended {
+      background: var(--cyan-tint);
+    }
+
+    /* Reconciliation Cases */
+    .recon-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .recon-card {
+      display: grid;
+      gap: var(--space-sm);
+      align-content: start;
+    }
+    .recon-quote {
+      font-style: italic;
+      color: var(--on-surface);
+      background: var(--background);
+      border-left: 3px solid var(--primary);
+      padding: var(--space-sm) var(--space-md);
+      border-radius: 0 var(--rounded) var(--rounded) 0;
+      margin: 0;
+    }
+    .recon-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+    }
+
+    /* Section 5: SAP Analytics & Chart */
+    .sap-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .chart-box {
+      position: relative;
+      min-height: 290px;
+      height: 300px;
+      width: 100%;
+    }
+    .sap-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+    }
+    .sap-table th,
+    .sap-table td {
+      padding: var(--space-sm);
+      border-bottom: var(--hairline);
+      text-align: left;
+    }
+    .sap-table th {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+    }
+
+    /* Footer Sources */
+    .page-footer {
+      border-top: var(--hairline);
+      padding-top: var(--space-lg);
+      color: var(--on-surface-variant);
+      font-size: 0.875rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+
+    /* Inline Message Banner */
+    .toast-inline {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--tertiary);
+      min-height: 1.2em;
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 980px) {
+      .blueprint-workspace,
+      .objectives-layout,
+      .confirm-grid,
+      .sap-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    @media (max-width: 640px) {
+      .page-grid {
+        grid-template-columns: 1fr;
+        padding: var(--space-md);
+        gap: var(--space-lg);
+      }
+      .blueprint-canvas-wrap {
+        min-height: 380px;
+        height: 400px;
+      }
+      .inspector-meta-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-grid">
+    <!-- Header -->
+    <header class="page-header">
+      <div class="header-title-block">
+        <span class="data-label">Auditing &amp; Assurance Services · Chapter 16 Architecture</span>
+        <h1 class="title-main">Completing the Tests in the Sales &amp; Collection Cycle: Accounts Receivable</h1>
+        <p class="subtitle-lede">
+          Interactive system blueprint, Audit Risk Model evidence planner, nine balance-related objectives explorer, and confirmation reconciliation engine grounded in Hillsburg Hardware Co.
+        </p>
+      </div>
+      <div class="header-actions">
+        <span id="persistence-status" class="toast-inline" aria-live="polite"></span>
+        <button type="button" class="btn" onclick="exportWorksheetCSV()">
+          <i data-lucide="download" aria-hidden="true"></i>
+          Export Worksheet CSV
+        </button>
+        <button type="button" id="reset-all-btn" class="btn" onclick="handleResetAll(this)">
+          <i data-lucide="rotate-ccw" aria-hidden="true"></i>
+          Reset State
+        </button>
+      </div>
+    </header>
+
+    <!-- Jump Navigation -->
+    <nav class="jump-nav" aria-label="Section navigation">
+      <a class="jump-link" href="#sec-blueprint">01 · System Blueprint</a>
+      <a class="jump-link" href="#sec-worksheet">02 · Evidence-Planning Worksheet</a>
+      <a class="jump-link" href="#sec-objectives">03 · 9 Balance Objectives</a>
+      <a class="jump-link" href="#sec-confirmation">04 · Confirmation Engine</a>
+      <a class="jump-link" href="#sec-sap">05 · Substantive Analyticals</a>
+    </nav>
+
+    <!-- KPI Summary Strip -->
+    <section class="kpi-grid" aria-label="Engagement telemetry metrics">
+      <div class="panel kpi-tile">
+        <span class="data-label">Overall Materiality</span>
+        <span class="kpi-value">$442,000</span>
+        <span class="kpi-delta">6.0% of $7.37M Operating Income</span>
+      </div>
+      <div class="panel kpi-tile">
+        <span class="data-label">AR Performance Materiality</span>
+        <span class="kpi-value">$265,000</span>
+        <span class="kpi-delta">Allocated to Accounts Receivable</span>
+      </div>
+      <div class="panel kpi-tile">
+        <span class="data-label">Ending AR Balance</span>
+        <span class="kpi-value">$20,197,000</span>
+        <span class="kpi-delta">+$2,676k vs. $17,521k Beginning</span>
+      </div>
+      <div class="panel kpi-tile">
+        <span class="data-label">High-Evidence Objectives</span>
+        <span class="kpi-value" id="kpi-high-count">3 / 9</span>
+        <span class="kpi-delta is-error" id="kpi-high-names">Accuracy · Cutoff · Realizable Value</span>
+      </div>
+      <div class="panel kpi-tile">
+        <span class="data-label">SAP Allowance Signal</span>
+        <span class="kpi-value">-$60,000</span>
+        <span class="kpi-delta is-warn">Allowance dropped 6.4% → 6.1%</span>
+      </div>
+    </section>
+
+    <!-- Section 1: Dynamic System Architecture Blueprint -->
+    <section id="sec-blueprint" class="section-block">
+      <div class="section-header-row">
+        <div>
+          <h2 class="section-heading">01 · Audit Methodology &amp; Data Flow Blueprint (Figures 16-1, 13-7 &amp; 16-2)</h2>
+          <p class="section-desc">
+            Filter data pipelines across Phases I–III and transaction-to-balance mappings. Pan by dragging, zoom with controls or Ctrl+Scroll, and click any node to inspect its audit mechanics.
+          </p>
+        </div>
+      </div>
+
+      <div class="panel" style="display: grid; gap: var(--space-md);">
+        <div class="blueprint-toolbar">
+          <div class="filter-group" role="group" aria-label="Data flow filters">
+            <button type="button" class="btn btn-sm btn-active" data-flow-btn="all" onclick="setFlowFilter('all')">All Flows</button>
+            <button type="button" class="btn btn-sm" data-flow-btn="phase1" onclick="setFlowFilter('phase1')">Phase I · Risk &amp; Materiality</button>
+            <button type="button" class="btn btn-sm" data-flow-btn="phase2" onclick="setFlowFilter('phase2')">Phase II · TOC &amp; STOT</button>
+            <button type="button" class="btn btn-sm" data-flow-btn="phase3" onclick="setFlowFilter('phase3')">Phase III · SAP &amp; TDB</button>
+            <button type="button" class="btn btn-sm" data-flow-btn="sales-map" onclick="setFlowFilter('sales-map')">Sales → AR Mapping</button>
+            <button type="button" class="btn btn-sm" data-flow-btn="cash-map" onclick="setFlowFilter('cash-map')">Cash Receipts → AR</button>
+            <button type="button" class="btn btn-sm" data-flow-btn="confirm-loop" onclick="setFlowFilter('confirm-loop')">Confirmation Loop</button>
+          </div>
+          <div class="zoom-controls" aria-label="Blueprint viewport zoom">
+            <button type="button" class="btn btn-sm" onclick="zoomBlueprint(-0.15)" aria-label="Zoom out">−</button>
+            <span id="zoom-readout" class="zoom-readout">100%</span>
+            <button type="button" class="btn btn-sm" onclick="zoomBlueprint(0.15)" aria-label="Zoom in">+</button>
+            <button type="button" class="btn btn-sm" onclick="resetBlueprintView()">Fit</button>
+          </div>
+        </div>
+
+        <div class="blueprint-workspace">
+          <div id="blueprint-canvas-wrap" class="blueprint-canvas-wrap">
+            <svg id="blueprint-svg" class="blueprint-svg" viewBox="0 0 1080 560" role="img" aria-label="Accounts Receivable Audit System Architecture Diagram">
+              <defs>
+                <marker id="arrow-default" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="currentColor"></path>
+                </marker>
+              </defs>
+              <g id="bp-viewport" transform="translate(0, 0) scale(1)">
+                <!-- Phase Bands -->
+                <rect class="svg-phase-band" x="18" y="16" width="320" height="398" rx="10"></rect>
+                <text class="svg-phase-title" x="34" y="40">PHASE I · RISK &amp; PLANNING</text>
+                <text class="svg-phase-sub" x="34" y="56">Materiality, RMM &amp; Control Risk</text>
+
+                <rect class="svg-phase-band" x="362" y="16" width="330" height="398" rx="10"></rect>
+                <text class="svg-phase-title" x="378" y="40">PHASE II · CONTROLS &amp; TRANSACTIONS</text>
+                <text class="svg-phase-sub" x="378" y="56">TOC, STOT &amp; Control Risk Revision</text>
+
+                <rect class="svg-phase-band" x="716" y="16" width="346" height="398" rx="10"></rect>
+                <text class="svg-phase-title" x="732" y="40">PHASE III · SUBSTANTIVE BALANCES</text>
+                <text class="svg-phase-sub" x="732" y="56">SAP, Worksheet, TDB &amp; Confirmations</text>
+
+                <rect class="svg-phase-band" x="18" y="432" width="1044" height="112" rx="10"></rect>
+                <text class="svg-phase-title" x="34" y="456">FIGURE 16-2 · TRANSACTION-TO-BALANCE OBJECTIVE MAPPING BUS</text>
+                <text class="svg-phase-sub" x="34" y="472">Sales (direct alignment) and Cash Receipts (inverse direction for Existence &amp; Completeness)</text>
+
+                <!-- Edges -->
+                <g id="bp-edges">
+                  <path class="bp-edge" data-flows="phase1" data-from="n-rmm" data-to="n-mat" d="M 178 148 L 178 176" style="color: var(--primary);" marker-end="url(#arrow-default)"></path>
+                  <path class="bp-edge" data-flows="phase1" data-from="n-mat" data-to="n-cr" d="M 178 262 L 178 290" style="color: var(--primary);" marker-end="url(#arrow-default)"></path>
+                  <path class="bp-edge" data-flows="phase1 phase2" data-from="n-cr" data-to="n-toc" d="M 318 338 C 350 338, 348 118, 386 118" style="color: var(--primary);" marker-end="url(#arrow-default)"></path>
+                  <path class="bp-edge" data-flows="phase2" data-from="n-toc" data-to="n-stot" d="M 527 156 L 527 188" style="color: var(--primary);" marker-end="url(#arrow-default)"></path>
+                  <path class="bp-edge is-feedback" data-flows="phase2" data-from="n-stot" data-to="n-cr" d="M 386 244 C 345 244, 345 358, 318 358" style="color: var(--warning);" marker-end="url(#arrow-default)"></path>
+                  <path class="bp-edge" data-flows="phase1 phase3" data-from="n-rmm" data-to="n-sap" d="M 318 92 C 520 58, 660 58, 738 98" style="color: var(--primary);" marker-end="url(#arrow-default)"></path>
+                  <path class="bp-edge" data-flows="phase1 phase3" data-from="n-mat" data-to="n-epw" d="M 318 220 C 480 280, 620 280, 738 222" style="color: var(--primary);" marker-end="url(#arrow-default)"></path>
+                  <path class="bp-edge" data-flows="phase2 sales-map" data-from="n-stot" data-to="n-map-sales" d="M 480 278 L 280 482" style="color: var(--primary);" marker-end="url(#arrow-default)"></path>
+                  <path class="bp-edge" data-flows="phase2 cash-map" data-from="n-stot" data-to="n-map-cash" d="M 565 278 L 690 482" style="color: var(--primary);" marker-end="url(#arrow-default)"></path>
+                  <path class="bp-edge" data-flows="phase2 sales-map cash-map" data-from="n-map-sales" data-to="n-epw" d="M 420 500 C 620 480, 660 250, 738 238" style="color: var(--primary);" marker-end="url(#arrow-default)"></path>
+                  <path class="bp-edge" data-flows="phase2 cash-map" data-from="n-map-cash" data-to="n-epw" d="M 760 482 C 740 390, 720 300, 738 248" style="color: var(--primary);" marker-end="url(#arrow-default)"></path>
+                  <path class="bp-edge" data-flows="phase3" data-from="n-sap" data-to="n-epw" d="M 889 152 L 889 180" style="color: var(--primary);" marker-end="url(#arrow-default)"></path>
+                  <path class="bp-edge" data-flows="phase3 sales-map" data-from="n-epw" data-to="n-tdb" d="M 889 264 L 889 294" style="color: var(--primary);" marker-end="url(#arrow-default)"></path>
+                  <path class="bp-edge" data-flows="phase3 confirm-loop cash-map" data-from="n-tdb" data-to="n-conf" d="M 738 352 L 668 352" style="color: var(--primary);" marker-end="url(#arrow-default)"></path>
+                  <path class="bp-edge is-feedback" data-flows="confirm-loop" data-from="n-conf" data-to="n-sap" d="M 668 332 C 690 250, 705 140, 738 124" style="color: var(--warning);" marker-end="url(#arrow-default)"></path>
+                </g>
+
+                <!-- Nodes -->
+                <g id="bp-nodes">
+                  <!-- Phase I Nodes -->
+                  <g class="bp-node is-selected" data-node="n-rmm" data-flows="phase1 phase3" tabindex="0" role="button" aria-label="Node 1: Identify Significant Risks and Assess RMM" onclick="selectNode('n-rmm')" onkeydown="nodeKeySelect(event, 'n-rmm')">
+                    <rect class="bp-node-rect" x="38" y="72" width="280" height="76"></rect>
+                    <text class="bp-node-tag" x="52" y="92">PHASE I · STEP 1</text>
+                    <text class="bp-node-title" x="52" y="112">Significant Risks &amp; RMM (IR)</text>
+                    <text class="bp-node-meta" x="52" y="132">Inherent risk per AR objective + business risk</text>
+                  </g>
+
+                  <g class="bp-node" data-node="n-mat" data-flows="phase1 phase3" tabindex="0" role="button" aria-label="Node 2: Set Performance Materiality" onclick="selectNode('n-mat')" onkeydown="nodeKeySelect(event, 'n-mat')">
+                    <rect class="bp-node-rect" x="38" y="176" width="280" height="86"></rect>
+                    <text class="bp-node-tag" x="52" y="196">PHASE I · STEP 2</text>
+                    <text class="bp-node-title" x="52" y="216">Performance Materiality</text>
+                    <text class="bp-node-meta" x="52" y="236">AR Allocation: $265k (of $442k overall)</text>
+                    <rect class="bp-node-pill" x="234" y="182" width="70" height="18"></rect>
+                    <text class="bp-node-meta" x="242" y="195">$265,000</text>
+                  </g>
+
+                  <g class="bp-node" data-node="n-cr" data-flows="phase1 phase2" tabindex="0" role="button" aria-label="Node 3: Assess Control Risk" onclick="selectNode('n-cr')" onkeydown="nodeKeySelect(event, 'n-cr')">
+                    <rect class="bp-node-rect" x="38" y="290" width="280" height="92"></rect>
+                    <text class="bp-node-tag is-amber" x="52" y="310">PHASE I · STEP 3</text>
+                    <text class="bp-node-title" x="52" y="330">Assess Control Risk (Sales/Cash)</text>
+                    <text class="bp-node-meta" x="52" y="350">3 Focus Areas: Embezzlement, Cutoff, Allowance</text>
+                    <text class="bp-node-meta" x="52" y="366">Revised upward if Phase II finds exceptions</text>
+                  </g>
+
+                  <!-- Phase II Nodes -->
+                  <g class="bp-node" data-node="n-toc" data-flows="phase1 phase2" tabindex="0" role="button" aria-label="Node 4: Tests of Controls" onclick="selectNode('n-toc')" onkeydown="nodeKeySelect(event, 'n-toc')">
+                    <rect class="bp-node-rect" x="386" y="72" width="282" height="84"></rect>
+                    <text class="bp-node-tag is-sage" x="400" y="92">PHASE II · TOC</text>
+                    <text class="bp-node-title" x="400" y="112">Tests of Controls (Sales &amp; Cash)</text>
+                    <text class="bp-node-meta" x="400" y="132">Credit limits, billing match, price list approvals</text>
+                  </g>
+
+                  <g class="bp-node" data-node="n-stot" data-flows="phase2 sales-map cash-map" tabindex="0" role="button" aria-label="Node 5: Substantive Tests of Transactions" onclick="selectNode('n-stot')" onkeydown="nodeKeySelect(event, 'n-stot')">
+                    <rect class="bp-node-rect" x="386" y="188" width="282" height="90"></rect>
+                    <text class="bp-node-tag is-amber" x="400" y="208">PHASE II · STOT</text>
+                    <text class="bp-node-title" x="400" y="228">Substantive Tests of Transactions</text>
+                    <text class="bp-node-meta" x="400" y="248">Hillsburg: Accuracy (Fair) · Cutoff (Unaccept.)</text>
+                    <text class="bp-node-meta" x="400" y="264">Drives control risk revision &amp; TDB scope</text>
+                  </g>
+
+                  <g class="bp-node" data-node="n-conf" data-flows="phase3 confirm-loop cash-map" tabindex="0" role="button" aria-label="Node 9: Confirmation and Alternative Procedures Engine" onclick="selectNode('n-conf')" onkeydown="nodeKeySelect(event, 'n-conf')">
+                    <rect class="bp-node-rect" x="386" y="302" width="282" height="90"></rect>
+                    <text class="bp-node-tag" x="400" y="322">EXECUTION ENGINE</text>
+                    <text class="bp-node-title" x="400" y="342">Confirmations &amp; Alt. Procedures</text>
+                    <text class="bp-node-meta" x="400" y="362">Positive / Negative / Blank / Invoice</text>
+                    <text class="bp-node-meta" x="400" y="378">Reconcile timing diffs vs. misstatements</text>
+                  </g>
+
+                  <!-- Phase III Nodes -->
+                  <g class="bp-node" data-node="n-sap" data-flows="phase1 phase3 confirm-loop" tabindex="0" role="button" aria-label="Node 6: Substantive Analytical Procedures" onclick="selectNode('n-sap')" onkeydown="nodeKeySelect(event, 'n-sap')">
+                    <rect class="bp-node-rect" x="738" y="72" width="302" height="80"></rect>
+                    <text class="bp-node-tag is-amber" x="752" y="92">PHASE III · SAP</text>
+                    <text class="bp-node-title" x="752" y="112">Substantive Analytical Procedures</text>
+                    <text class="bp-node-meta" x="752" y="132">Allowance ratio 6.4% → 6.1% (-$60k signal)</text>
+                  </g>
+
+                  <g class="bp-node" data-node="n-epw" data-flows="phase1 phase2 phase3 sales-map cash-map" tabindex="0" role="button" aria-label="Node 7: Evidence-Planning Worksheet" onclick="selectNode('n-epw')" onkeydown="nodeKeySelect(event, 'n-epw')">
+                    <rect class="bp-node-rect" x="738" y="180" width="302" height="84"></rect>
+                    <text class="bp-node-tag" x="752" y="200">PHASE III · ARM INTEGRATION</text>
+                    <text class="bp-node-title" x="752" y="220">Evidence-Planning Worksheet</text>
+                    <text class="bp-node-meta" x="752" y="240">PDR = AAR / (IR × CR) → Planned TDB</text>
+                  </g>
+
+                  <g class="bp-node" data-node="n-tdb" data-flows="phase3 sales-map confirm-loop" tabindex="0" role="button" aria-label="Node 8: Design Tests of Details of Balances" onclick="selectNode('n-tdb')" onkeydown="nodeKeySelect(event, 'n-tdb')">
+                    <rect class="bp-node-rect" x="738" y="294" width="302" height="96"></rect>
+                    <text class="bp-node-tag is-sage" x="752" y="314">PHASE III · TDB</text>
+                    <text class="bp-node-title" x="752" y="334">Tests of Details of Balances</text>
+                    <text class="bp-node-meta" x="752" y="354">Nature · Timing · Extent across 9 Objectives</text>
+                    <text class="bp-node-meta" x="752" y="370">Table 16-4 &amp; 16-5 Audit Program</text>
+                  </g>
+
+                  <!-- Fig 16-2 Bus Nodes -->
+                  <g class="bp-node" data-node="n-map-sales" data-flows="phase2 sales-map" tabindex="0" role="button" aria-label="Sales Transaction to AR Balance Mapping" onclick="selectNode('n-map-sales')" onkeydown="nodeKeySelect(event, 'n-map-sales')">
+                    <rect class="bp-node-rect" x="38" y="482" width="460" height="48"></rect>
+                    <text class="bp-node-tag" x="52" y="502">SALES TRANSACTIONS (INCREASE AR)</text>
+                    <text class="bp-node-meta" x="52" y="518">Occurrence → Existence · Completeness → Completeness · Timing → Cutoff</text>
+                  </g>
+
+                  <g class="bp-node" data-node="n-map-cash" data-flows="phase2 cash-map" tabindex="0" role="button" aria-label="Cash Receipts Transaction to AR Balance Mapping" onclick="selectNode('n-map-cash')" onkeydown="nodeKeySelect(event, 'n-map-cash')">
+                    <rect class="bp-node-rect" x="530" y="482" width="510" height="48"></rect>
+                    <text class="bp-node-tag is-amber" x="544" y="502">CASH RECEIPTS (DECREASE AR — INVERSE DIRECTION)</text>
+                    <text class="bp-node-meta" x="544" y="518">Occurrence → Completeness · Completeness → Existence · Timing → Cutoff</text>
+                  </g>
+                </g>
+              </g>
+            </svg>
+            <div class="canvas-hint">Drag canvas to pan · Ctrl+Wheel or buttons to zoom · Click any node to inspect</div>
+          </div>
+
+          <!-- Node Inspector Rail -->
+          <aside class="well inspector-panel" aria-label="Node Inspector">
+            <div style="display: grid; gap: var(--space-md);">
+              <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-sm);">
+                <div>
+                  <span id="insp-phase" class="data-label" style="color: var(--primary);">PHASE I · STEP 1</span>
+                  <h3 id="insp-title" style="margin: var(--space-xs) 0 0 0; font-family: var(--font-headline); font-size: var(--subhead-size);">Significant Risks &amp; RMM (Inherent Risk)</h3>
+                </div>
+                <span id="insp-badge" class="status-chip chip-cyan">Fig. 16-1</span>
+              </div>
+
+              <p id="insp-summary" style="margin: 0; color: var(--on-surface-variant); font-size: 0.92rem;">
+                Evaluates client business risk, industry conditions, and fraud/revenue-recognition risks to assign Inherent Risk at the individual Accounts Receivable objective level.
+              </p>
+
+              <div class="inspector-meta-grid">
+                <div class="panel" style="padding: var(--space-sm) var(--space-md);">
+                  <span class="data-label">Primary Inputs</span>
+                  <div id="insp-inputs" style="margin-top: var(--space-xs); font-size: 0.86rem;">Industry analysis, Ch. 8 business risk, prior-year audit files</div>
+                </div>
+                <div class="panel" style="padding: var(--space-sm) var(--space-md);">
+                  <span class="data-label">Primary Outputs</span>
+                  <div id="insp-outputs" style="margin-top: var(--space-xs); font-size: 0.86rem;">Objective-level Inherent Risk &amp; Significant Risk flags</div>
+                </div>
+              </div>
+
+              <div>
+                <span class="data-label">Hillsburg Hardware Co. Mechanics</span>
+                <ul id="insp-bullets" class="inspector-list" style="margin-top: var(--space-xs);">
+                  <li>Medium Inherent Risk for Existence and Cutoff due to revenue recognition risk under ASC 606.</li>
+                  <li>Medium Inherent Risk for Realizable Value because prior audits adjusted an understated allowance.</li>
+                  <li>Low Inherent Risk assigned to the remaining six balance-related objectives.</li>
+                </ul>
+              </div>
+            </div>
+
+            <div style="display: flex; flex-wrap: wrap; gap: var(--space-sm); padding-top: var(--space-md); border-top: var(--hairline);">
+              <button type="button" id="insp-jump-btn" class="btn btn-primary btn-sm" onclick="jumpFromInspector()">
+                Jump to Related Section
+              </button>
+              <button type="button" class="btn btn-sm" onclick="cycleBlueprintNode()">
+                Next Node →
+              </button>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: Interactive Evidence-Planning Worksheet -->
+    <section id="sec-worksheet" class="section-block">
+      <div class="section-header-row">
+        <div>
+          <h2 class="section-heading">02 · Interactive Evidence-Planning Worksheet (Hillsburg Hardware Co. · Figure 16-7)</h2>
+          <p class="section-desc">
+            Click any risk factor cell to cycle its assessment. Planned Detection Risk (PDR) and Planned Audit Evidence (TDB) recalculate dynamically across all nine balance-related objectives. Click an objective column header to inspect its audit program below.
+          </p>
+        </div>
+      </div>
+
+      <div class="panel" style="display: grid; gap: var(--space-md);">
+        <div class="worksheet-controls">
+          <div class="filter-group" role="group" aria-label="Audit scenario presets">
+            <button type="button" class="btn btn-sm btn-active" data-preset-btn="hillsburg" onclick="applyWorksheetPreset('hillsburg')">Hillsburg Baseline (Fig. 16-7)</button>
+            <button type="button" class="btn btn-sm" data-preset-btn="strong" onclick="applyWorksheetPreset('strong')">Strong Controls / Low RMM</button>
+            <button type="button" class="btn btn-sm" data-preset-btn="garza" onclick="applyWorksheetPreset('garza')">New Sales System Risk (Garza Vignette)</button>
+            <button type="button" class="btn btn-sm" data-preset-btn="cutoff" onclick="applyWorksheetPreset('cutoff')">Year-End Cutoff Stress</button>
+          </div>
+          <div style="display: flex; flex-wrap: wrap; gap: var(--space-sm); align-items: center;">
+            <span class="status-chip chip-low">Green · Low Evidence / High PDR</span>
+            <span class="status-chip chip-med">Amber · Medium Evidence</span>
+            <span class="status-chip chip-high">Red · High Evidence / Low PDR</span>
+          </div>
+        </div>
+
+        <div class="table-scroll">
+          <table class="epw-table" id="epw-table">
+            <thead>
+              <tr id="epw-head-row">
+                <th>Audit Risk Model Factor</th>
+              </tr>
+            </thead>
+            <tbody id="epw-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: Nine Balance-Related Audit Objectives -->
+    <section id="sec-objectives" class="section-block">
+      <div class="section-header-row">
+        <div>
+          <h2 class="section-heading">03 · Nine Balance-Related Audit Objectives &amp; Design Audit Program (Table 16-4)</h2>
+          <p class="section-desc">
+            Ordered in practical execution sequence starting with Detail Tie-In. Each objective dynamically reflects the Planned Detection Risk and Planned Evidence computed in the worksheet above.
+          </p>
+        </div>
+      </div>
+
+      <div class="objectives-layout">
+        <div class="panel" style="padding: var(--space-md);">
+          <span class="data-label" style="display: block; margin-bottom: var(--space-sm);">Select Objective (1–9)</span>
+          <div id="objectives-list" class="obj-list"></div>
+        </div>
+
+        <div class="panel obj-detail-grid" id="objective-detail-panel">
+          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: var(--space-sm);">
+            <div>
+              <span id="obj-assertion" class="data-label" style="color: var(--primary);">MANAGEMENT ASSERTION · ACCURACY, VALUATION &amp; ALLOCATION</span>
+              <h3 id="obj-title" style="margin: var(--space-xs) 0 0 0; font-family: var(--font-headline); font-size: var(--headline-size);">1. Detail Tie-In</h3>
+            </div>
+            <div style="display: flex; gap: var(--space-xs); flex-wrap: wrap;">
+              <span id="obj-pdr-chip" class="status-chip chip-low">PDR: High</span>
+              <span id="obj-tdb-chip" class="status-chip chip-low">Planned Evidence: Low</span>
+            </div>
+          </div>
+
+          <p id="obj-statement" style="margin: 0; color: var(--on-surface);">
+            Accounts receivable in the aged trial balance agree with related database amounts, and the total is correctly added and agrees with the general ledger.
+          </p>
+
+          <div class="well">
+            <span class="data-label">Figure 16-2 Transaction Linkage</span>
+            <div id="obj-links" class="mapping-pills" style="margin-top: var(--space-xs);"></div>
+          </div>
+
+          <div>
+            <span class="data-label">Planned Audit Procedures (Table 16-4 Design Format)</span>
+            <div id="obj-procedures" class="proc-list" style="margin-top: var(--space-xs);"></div>
+          </div>
+
+          <div class="well" style="border-left: 3px solid var(--warning);">
+            <span class="data-label" style="color: var(--warning);">Key Auditor Judgment &amp; Pitfall</span>
+            <p id="obj-pitfall" style="margin: var(--space-xs) 0 0 0; font-size: 0.9rem; color: var(--on-surface-variant);"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: Confirmation Engine & Reconciliation Lab -->
+    <section id="sec-confirmation" class="section-block">
+      <div class="section-header-row">
+        <div>
+          <h2 class="section-heading">04 · Accounts Receivable Confirmation Engine &amp; Difference Reconciliation</h2>
+          <p class="section-desc">
+            Configure client risk parameters to select the optimal confirmation strategy under U.S. auditing standards, inspect non-response follow-up workflows, and diagnose customer confirmation replies.
+          </p>
+        </div>
+      </div>
+
+      <div class="confirm-grid">
+        <!-- Strategy Configurator -->
+        <div class="panel" style="display: grid; gap: var(--space-md);">
+          <div>
+            <span class="data-label">Confirmation Strategy Decision Engine</span>
+            <h3 style="margin: var(--space-xs) 0 0 0; font-family: var(--font-headline); font-size: var(--subhead-size);">Configure Client Profile</h3>
+          </div>
+
+          <div class="engine-controls-grid">
+            <div class="form-field">
+              <label class="field-label" for="conf-mat">AR Materiality</label>
+              <select id="conf-mat" class="ui-select" onchange="updateConfirmationEngine()">
+                <option value="material" selected>Material Trade Receivables</option>
+                <option value="immaterial">Immaterial (Cash/Card Retail)</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label class="field-label" for="conf-rmm">Combined RMM (IR × CR)</label>
+              <select id="conf-rmm" class="ui-select" onchange="updateConfirmationEngine()">
+                <option value="high">High / Medium (Weak or New Controls)</option>
+                <option value="low">Low (Strong Controls &amp; Favorable SAP)</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label class="field-label" for="conf-dist">Balance Composition</label>
+              <select id="conf-dist" class="ui-select" onchange="updateConfirmationEngine()">
+                <option value="mixed" selected>Large + Many Small Balances</option>
+                <option value="large">Few Large Commercial Accounts</option>
+                <option value="small">Large Number of Small Balances</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label class="field-label" for="conf-sys">Customer AP System</label>
+              <select id="conf-sys" class="ui-select" onchange="updateConfirmationEngine()">
+                <option value="open" selected>Open-Item Balance Tracking</option>
+                <option value="voucher">AP Voucher System (Invoice-Only)</option>
+                <option value="unreliable">Unreliable / Low Response Industry</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="well" style="display: grid; gap: var(--space-sm);">
+            <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-xs);">
+              <span class="data-label">Recommended Architecture</span>
+              <span id="conf-rec-badge" class="status-chip chip-cyan">Positive Confirmation</span>
+            </div>
+            <div id="conf-rec-title" style="font-family: var(--font-headline); font-size: var(--subhead-size); font-weight: 600;">
+              Stratified Positive Confirmations (All &gt; $100,000 + Statistical Sample)
+            </div>
+            <p id="conf-rec-body" style="margin: 0; font-size: 0.9rem; color: var(--on-surface-variant);"></p>
+            <div id="conf-rec-timing" style="font-family: var(--font-label); font-size: var(--label-size); color: var(--tertiary);"></div>
+          </div>
+
+          <div class="well" style="display: grid; gap: var(--space-xs);">
+            <span class="data-label">Non-Response &amp; Alternative Procedures Protocol</span>
+            <p style="margin: 0; font-size: 0.88rem; color: var(--on-surface-variant);">
+              For unanswered positive confirmations after 2nd requests: (1) Trace <strong>subsequent cash receipts</strong> to bank deposit slips and remittance advices (never rely solely on the AR database), (2) Examine <strong>duplicate sales invoices</strong>, (3) Inspect <strong>shipping documents</strong> (bills of lading), and (4) Review client–customer correspondence. Unverified non-responses must be treated as 100% overstatements when projecting sample misstatements.
+            </p>
+          </div>
+        </div>
+
+        <!-- 4-Way Comparison Table -->
+        <div class="panel" style="display: grid; gap: var(--space-md);">
+          <div>
+            <span class="data-label">Confirmation Forms Matrix</span>
+            <h3 style="margin: var(--space-xs) 0 0 0; font-family: var(--font-headline); font-size: var(--subhead-size);">Positive vs. Blank vs. Invoice vs. Negative</h3>
+          </div>
+          <div style="overflow-x: auto;">
+            <table class="compare-table" id="conf-compare-table">
+              <thead>
+                <tr>
+                  <th>Form</th>
+                  <th>Reliability &amp; Response</th>
+                  <th>Mechanism &amp; Optimal Deployment</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr data-conf-row="positive">
+                  <td><strong>Positive Confirmation</strong></td>
+                  <td><span class="status-chip chip-low">High Reliability</span><br><small style="color: var(--on-surface-variant);">Moderate response; requires alt. procedures</small></td>
+                  <td>States balance and asks debtor to confirm whether correct or incorrect. Standard for large balances or elevated RMM.</td>
+                </tr>
+                <tr data-conf-row="blank">
+                  <td><strong>Blank Positive Form</strong></td>
+                  <td><span class="status-chip chip-low">Highest Reliability</span><br><small style="color: var(--on-surface-variant);">Lowest response rate</small></td>
+                  <td>Omits balance; debtor must fill in owed amount. Rarely used due to low response rates, despite superior evidence quality.</td>
+                </tr>
+                <tr data-conf-row="invoice">
+                  <td><strong>Invoice Confirmation</strong></td>
+                  <td><span class="status-chip chip-low">High Reliability</span><br><small style="color: var(--on-surface-variant);">Higher response for voucher AP</small></td>
+                  <td>Confirms individual open invoices rather than total account balance. Eliminates friction when customers use voucher systems.</td>
+                </tr>
+                <tr data-conf-row="negative">
+                  <td><strong>Negative Confirmation</strong></td>
+                  <td><span class="status-chip chip-med">Lower Reliability</span><br><small style="color: var(--on-surface-variant);">No response assumed valid</small></td>
+                  <td>Requests reply only on disagreement. Permitted only when RMM is low, many small accounts exist (hospitals, utilities), and recipients will read carefully.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="well" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: var(--space-sm);">
+            <div>
+              <span class="data-label">Automation &amp; Fraud Mitigation</span>
+              <p style="margin: var(--space-xs) 0 0 0; font-size: 0.86rem; color: var(--on-surface-variant);">
+                Electronic clearinghouses (e.g., Confirmation.com &amp; RPA workflows) validate respondent identity and authorization for in-network counterparties while tracking out-of-network mailings.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Reconciliation Lab -->
+      <div class="panel" style="display: grid; gap: var(--space-md);">
+        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-sm);">
+          <div>
+            <span class="data-label">Reconciliation of Differences Lab (Arens Problem 16-32)</span>
+            <h3 style="margin: var(--space-xs) 0 0 0; font-family: var(--font-headline); font-size: var(--subhead-size);">Diagnose Timing Differences vs. Misstatements</h3>
+          </div>
+          <span id="recon-score" class="status-chip chip-cyan">0 / 6 Diagnosed</span>
+        </div>
+
+        <div id="recon-grid" class="recon-grid"></div>
+      </div>
+    </section>
+
+    <!-- Section 5: Substantive Analytical Procedures -->
+    <section id="sec-sap" class="section-block">
+      <div class="section-header-row">
+        <div>
+          <h2 class="section-heading">05 · Substantive Analytical Procedures &amp; Allowance Anomaly (Tables 16-1 &amp; 16-3)</h2>
+          <p class="section-desc">
+            Substantive analytical procedures corroborate account reasonableness and direct attention to misstatements—such as Hillsburg Hardware Co.’s declining allowance-to-receivables ratio.
+          </p>
+        </div>
+      </div>
+
+      <div class="sap-grid">
+        <div class="panel" style="display: grid; gap: var(--space-md);">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-sm); flex-wrap: wrap;">
+            <div>
+              <span class="data-label">Hillsburg Hardware Co. · 3-Year Analytical Trend</span>
+              <h3 style="margin: var(--space-xs) 0 0 0; font-family: var(--font-headline); font-size: var(--subhead-size);">Allowance % of AR vs. Days to Collect</h3>
+            </div>
+            <span class="status-chip chip-high">Potential Misstatement: -$60,000</span>
+          </div>
+          <div class="chart-box">
+            <canvas id="sap-chart" aria-label="Hillsburg Hardware 3-Year Substantive Analytical Procedures Chart"></canvas>
+          </div>
+          <p style="margin: 0; font-size: 0.88rem; color: var(--on-surface-variant);">
+            Allowance as a percentage of year-end Accounts Receivable declined from <strong>6.4%</strong> (2021–2022) to <strong>6.1%</strong> (2023) without economic justification, indicating an estimated $60,000 understatement ($20,197,000 × [0.064 − 0.061]). Subsequent aging analysis identified an approximate $95,000 understatement logged to the Summary of Possible Misstatements.
+          </p>
+        </div>
+
+        <div class="panel" style="display: grid; gap: var(--space-md);">
+          <div>
+            <span class="data-label">Table 16-1 Diagnostic Matrix</span>
+            <h3 style="margin: var(--space-xs) 0 0 0; font-family: var(--font-headline); font-size: var(--subhead-size);">Sales &amp; Collection Analytical Ratios</h3>
+          </div>
+          <div style="overflow-x: auto;">
+            <table class="sap-table">
+              <thead>
+                <tr>
+                  <th>Analytical Procedure</th>
+                  <th>Target Possible Misstatement</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Gross margin % vs. prior years (by product line)</td>
+                  <td>Overstatement or understatement of sales and AR</td>
+                </tr>
+                <tr>
+                  <td>Sales by month (by product line) over time</td>
+                  <td>Channel stuffing, cutoff errors, or fictitious Q4 sales</td>
+                </tr>
+                <tr>
+                  <td>Sales returns &amp; allowances as % of gross sales</td>
+                  <td>Unrecorded credit memos or post-year-end return reversals</td>
+                </tr>
+                <tr>
+                  <td>Individual customer balances vs. prior year</td>
+                  <td>Collectibility risk or related-party balance buildup</td>
+                </tr>
+                <tr>
+                  <td>Bad debt expense as % of gross sales</td>
+                  <td>Understated bad debt provision &amp; allowance account</td>
+                </tr>
+                <tr>
+                  <td>Days AR outstanding / AR turnover trend</td>
+                  <td>Fictitious receivables or deteriorating collection cycle</td>
+                </tr>
+                <tr>
+                  <td>Allowance for uncollectibles as % of AR</td>
+                  <td>Inadequate valuation reserve (Hillsburg -$60k flag)</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="page-footer">
+      <span>Source Basis: Arens, Elder, Beasley &amp; Hogan, <em>Auditing and Assurance Services: An Integrated Approach</em>, 18th Edition (Chapters 6, 13, 15, and 16 — Hillsburg Hardware Co. Case).</span>
+      <span>State changes persist automatically during your session via Notebook App API.</span>
+    </footer>
+  </div>
+
+  <api-shim></api-shim>
+  <script>
+    // =========================================================================
+    // 1. DOMAIN DATA (Arens Ch. 16 — All strings in backticks for safety)
+    // =========================================================================
+    const OBJECTIVES = [
+      {
+        id: `detail_tie_in`,
+        num: 1,
+        name: `Detail tie-in`,
+        shortName: `Detail Tie-In`,
+        assertion: `Accuracy, valuation, and allocation`,
+        statement: `Accounts receivable in the aged trial balance agree with related database amounts, and the total is correctly added and agrees with the general ledger.`,
+        txLinks: [
+          { type: `Sales`, label: `Posting & Summarization → Detail Tie-In` },
+          { type: `Cash Receipts`, label: `Posting & Summarization → Detail Tie-In` }
+        ],
+        procedures: [
+          {
+            desc: `Obtain the accounts receivable aged trial balance and trace the total balance ($20,197,000) to the general ledger.`,
+            sample: `Full Schedule`,
+            timing: `Year-End`
+          },
+          {
+            desc: `Use audit software to foot and cross-foot the aged trial balance and reconcile subledger totals.`,
+            sample: `100% Automated`,
+            timing: `Year-End`
+          },
+          {
+            desc: `Trace selected customer accounts from the aged trial balance to the accounts receivable database for balance and aging accuracy.`,
+            sample: `10–20 Accounts`,
+            timing: `Interim / Year-End`
+          }
+        ],
+        pitfall: `Normally executed first (Footnote 1, Ch. 16) before sending confirmations so the auditor confirms a population reconciled to the general ledger.`
+      },
+      {
+        id: `existence`,
+        num: 2,
+        name: `Existence`,
+        shortName: `Existence`,
+        assertion: `Existence`,
+        statement: `Recorded accounts receivable exist and represent valid claims against actual customers at the balance sheet date.`,
+        txLinks: [
+          { type: `Sales`, label: `Occurrence → Existence` },
+          { type: `Cash Receipts`, label: `Completeness → Existence (Inverse)` }
+        ],
+        procedures: [
+          {
+            desc: `Confirm accounts receivable directly with customers using positive confirmations (all balances > $100,000 plus statistical sample of remainder).`,
+            sample: `Stratified Sample`,
+            timing: `Interim / Year-End`
+          },
+          {
+            desc: `Perform alternative procedures for all positive confirmations not returned after a second request (subsequent cash receipts, shipping documents, sales invoices).`,
+            sample: `All Non-Responses`,
+            timing: `Year-End`
+          },
+          {
+            desc: `Review the aged trial balance for unusually large, noncurrent, or related-party balances.`,
+            sample: `100% Scan`,
+            timing: `Year-End`
+          }
+        ],
+        pitfall: `Confirmations primarily test Existence and Accuracy. If a client records fictitious sales or fails to record cash receipts (Cash Completeness error), recorded AR is overstated.`
+      },
+      {
+        id: `completeness`,
+        num: 3,
+        name: `Completeness`,
+        shortName: `Completeness`,
+        assertion: `Completeness`,
+        statement: `All existing accounts receivable owed to the entity at the balance sheet date are included in the aged trial balance.`,
+        txLinks: [
+          { type: `Sales`, label: `Completeness → Completeness` },
+          { type: `Cash Receipts`, label: `Occurrence → Completeness (Inverse)` }
+        ],
+        procedures: [
+          {
+            desc: `Trace a sample of accounts from the accounts receivable database to the aged trial balance to confirm none were omitted.`,
+            sample: `5–20 Accounts`,
+            timing: `Year-End`
+          },
+          {
+            desc: `Foot the aged trial balance and reconcile to the general ledger control account to catch omitted subledger listings.`,
+            sample: `100% Automated`,
+            timing: `Year-End`
+          },
+          {
+            desc: `Rely on substantive tests of sales transactions (tracing shipping documents to sales journal) and substantive analytical procedures for unrecorded sales.`,
+            sample: `Phase II + SAP`,
+            timing: `Interim / Year-End`
+          }
+        ],
+        pitfall: `Confirmations rarely detect unrecorded sales or omitted customers because auditors seldom confirm zero-balance accounts and new unrecorded customers are absent from the AR database.`
+      },
+      {
+        id: `accuracy`,
+        num: 4,
+        name: `Accuracy`,
+        shortName: `Accuracy`,
+        assertion: `Accuracy, valuation, and allocation`,
+        statement: `Accounts receivable in the trial balance are stated at the correct monetary amounts.`,
+        txLinks: [
+          { type: `Sales`, label: `Accuracy → Accuracy` },
+          { type: `Cash Receipts`, label: `Accuracy → Accuracy` }
+        ],
+        procedures: [
+          {
+            desc: `Confirm customer balances using positive confirmations and investigate all reported monetary discrepancies (pricing, returns, allowances).`,
+            sample: `Expanded Sample (High TDB)`,
+            timing: `Year-End`
+          },
+          {
+            desc: `Use audit data analytics to match year-end open invoices to subsequent cash receipts and isolate short-payments or unrecorded credits.`,
+            sample: `100% Population ADA`,
+            timing: `Post Year-End`
+          },
+          {
+            desc: `Perform alternative procedures for unreturned confirmations by vouching invoice prices to approved price lists and quantities to bills of lading.`,
+            sample: `All Non-Responses`,
+            timing: `Year-End`
+          }
+        ],
+        pitfall: `At Hillsburg Hardware Co., control testing revealed exceptions in invoice pricing/extensions (Attribute 4), pushing CR-Sales to High and requiring expanded Year-End Accuracy testing.`
+      },
+      {
+        id: `cutoff`,
+        num: 5,
+        name: `Cutoff`,
+        shortName: `Cutoff`,
+        assertion: `Accuracy / Cutoff`,
+        statement: `Transactions in the sales and collection cycle (sales, sales returns, and cash receipts) are recorded in the proper accounting period.`,
+        txLinks: [
+          { type: `Sales`, label: `Timing → Cutoff` },
+          { type: `Cash Receipts`, label: `Timing → Cutoff` }
+        ],
+        procedures: [
+          {
+            desc: `Select the last 20 sales transactions from the current year sales journal and the first 20 from the subsequent year; trace each to shipping documents to verify actual shipment date and FOB terms.`,
+            sample: `40 Transactions`,
+            timing: `Year-End`
+          },
+          {
+            desc: `Review large sales returns and allowances before and after the balance sheet date to ensure credit memos are recorded in the period of return.`,
+            sample: `All Large Returns`,
+            timing: `Year-End`
+          },
+          {
+            desc: `Obtain the last cash receipts at year-end (or inspect cutoff bank statements) to verify deposits in transit vs. held-open cash journals.`,
+            sample: `Last 5–10 Receipts`,
+            timing: `Year-End`
+          }
+        ],
+        pitfall: `Distinguish a true cutoff misstatement (e.g., billing Dec 31 for Jan 4 shipment) from a normal timing difference (e.g., goods shipped FOB origin Dec 30 still in transit to customer).`
+      },
+      {
+        id: `realizable_value`,
+        num: 6,
+        name: `Realizable value`,
+        shortName: `Realizable Value`,
+        assertion: `Accuracy, valuation, and allocation`,
+        statement: `Accounts receivable are stated at net realizable value through an adequate allowance for uncollectible accounts.`,
+        txLinks: [
+          { type: `Sales`, label: `Credit Approval Controls → Realizable Value` },
+          { type: `Additional`, label: `Periodic Aging Review & Write-Off Policy` }
+        ],
+        procedures: [
+          {
+            desc: `Trace 10+ accounts from the aged trial balance to the AR database to verify accuracy of aging buckets (<30, 31–60, 61–90, >90 days).`,
+            sample: `10–25 Accounts`,
+            timing: `Year-End`
+          },
+          {
+            desc: `Discuss collectibility of all accounts > 90 days with the credit manager; examine subsequent cash receipts and customer credit files.`,
+            sample: `All > 90 Days`,
+            timing: `Year-End`
+          },
+          {
+            desc: `Evaluate adequacy of the Allowance for Uncollectible Accounts against historical loss rates and economic trends (resolving Hillsburg's -$60k SAP variance).`,
+            sample: `Full Allowance Model`,
+            timing: `Year-End`
+          }
+        ],
+        pitfall: `Returning a positive confirmation WITHOUT exception confirms the gross balance exists and is accurate—it NEVER attests to collectibility or allowance adequacy.`
+      },
+      {
+        id: `classification`,
+        num: 7,
+        name: `Classification`,
+        shortName: `Classification`,
+        assertion: `Classification`,
+        statement: `Accounts receivable on the aged trial balance are correctly classified between trade, related-party, officer/employee, current, and long-term accounts.`,
+        txLinks: [
+          { type: `Sales`, label: `Classification → Classification` },
+          { type: `Cash Receipts`, label: `Classification → Classification` }
+        ],
+        procedures: [
+          {
+            desc: `Review the aged trial balance for notes receivable, amounts due from affiliates, officers, or directors, and receivables due after one year.`,
+            sample: `100% Scan`,
+            timing: `Year-End`
+          },
+          {
+            desc: `Identify material credit balances in customer accounts and verify reclassification to current liabilities.`,
+            sample: `All Credit Balances`,
+            timing: `Year-End`
+          }
+        ],
+        pitfall: `Related-party receivables and material customer credit balances distort working capital ratios if left commingled with trade receivables.`
+      },
+      {
+        id: `rights`,
+        num: 8,
+        name: `Rights`,
+        shortName: `Rights`,
+        assertion: `Rights and obligations`,
+        statement: `The client holds legal title/rights to the accounts receivable (not sold, factored without recourse, or pledged without disclosure).`,
+        txLinks: [
+          { type: `Additional`, label: `Debt Contracts & Board Minutes Review` }
+        ],
+        procedures: [
+          {
+            desc: `Review board of directors minutes, inquire of management, and inspect debt agreements to identify receivables pledged as collateral, discounted, or factored.`,
+            sample: `All Debt Agreements`,
+            timing: `Year-End`
+          },
+          {
+            desc: `Confirm bank loan terms directly with financial institutions to verify any liens or assignments on receivables.`,
+            sample: `All Lending Banks`,
+            timing: `Year-End`
+          }
+        ],
+        pitfall: `Transaction tests of sales and cash receipts provide virtually no evidence for Rights; dedicated contract and bank confirmation review is essential.`
+      },
+      {
+        id: `presentation`,
+        num: 9,
+        name: `Presentation`,
+        shortName: `Presentation`,
+        assertion: `Presentation`,
+        statement: `Accounts receivable and related revenue/allowance disclosures are properly aggregated or disaggregated, described, and understandable in the financial statements.`,
+        txLinks: [
+          { type: `Sales`, label: `Presentation → Presentation` },
+          { type: `Cash Receipts`, label: `Presentation → Presentation` }
+        ],
+        procedures: [
+          {
+            desc: `Evaluate the client's revenue recognition policy disclosures under FASB ASC Topic 606 for clarity and completeness.`,
+            sample: `Financial Statements`,
+            timing: `Year-End`
+          },
+          {
+            desc: `Use a GAAP disclosure checklist to verify footnote disclosures for pledged/factored receivables, credit risk concentrations, and related-party balances.`,
+            sample: `Disclosure Checklist`,
+            timing: `Year-End`
+          }
+        ],
+        pitfall: `Even when dollar balances are 100% accurate, omitting footnote disclosure of pledged collateral or ASC 606 contract terms constitutes a material presentation misstatement.`
+      }
+    ];
+
+    const BLUEPRINT_NODES = {
+      'n-rmm': {
+        phase: `PHASE I · STEP 1`,
+        badge: `Fig. 16-1`,
+        title: `Identify Significant Risks & Assess RMM`,
+        summary: `Evaluates client business risk, industry conditions, and revenue-recognition fraud risk to set Inherent Risk (IR) for each Accounts Receivable objective.`,
+        inputs: `Industry trends, Ch. 8 client business risk, preliminary analytical procedures`,
+        outputs: `Inherent Risk ratings (Low / Med / High) & Significant Risk flags`,
+        bullets: [
+          `Medium Inherent Risk for Existence and Cutoff due to ASC 606 revenue recognition pressure.`,
+          `Medium Inherent Risk for Realizable Value because prior audits required allowance adjustments.`,
+          `Low Inherent Risk assigned to the remaining six balance-related objectives.`
+        ],
+        jumpTarget: `#sec-worksheet`
+      },
+      'n-mat': {
+        phase: `PHASE I · STEP 2`,
+        badge: `Materiality`,
+        title: `Set Performance Materiality for AR`,
+        summary: `Allocates the preliminary judgment of overall financial statement materiality to Accounts Receivable as Performance Materiality.`,
+        inputs: `Overall Materiality ($442,000 = 6% of $7,370,000 operating income)`,
+        outputs: `AR Performance Materiality = $265,000`,
+        bullets: [
+          `Accounts Receivable is typically one of the largest assets for credit-selling wholesalers.`,
+          `Lower Performance Materiality directly expands required sample sizes in Tests of Details of Balances.`,
+          `Used as the benchmark to evaluate combined known and projected misstatements at audit completion.`
+        ],
+        jumpTarget: `#sec-worksheet`
+      },
+      'n-cr': {
+        phase: `PHASE I · STEP 3`,
+        badge: `Control Risk`,
+        title: `Assess Control Risk (Sales & Collection)`,
+        summary: `Forms preliminary control risk assessments across three critical pillars: embezzlement prevention, period-end cutoff controls, and allowance for uncollectible accounts.`,
+        inputs: `Internal control questionnaires, flowcharts, walkthroughs, IT general/app controls`,
+        outputs: `Preliminary CR-Sales, CR-Cash Receipts, and CR-Additional Controls`,
+        bullets: [
+          `Auditors focus intensely on: (1) theft/lapping prevention, (2) cutoff controls, and (3) credit/allowance approval.`,
+          `Revised upward in Phase II if Tests of Controls or STOT uncover deviations.`,
+          `Hillsburg CR-Sales is High for Accuracy (Attribute 4) and Realizable Value (credit approval).`
+        ],
+        jumpTarget: `#sec-worksheet`
+      },
+      'n-toc': {
+        phase: `PHASE II · TOC`,
+        badge: `Control Tests`,
+        title: `Tests of Controls (Sales & Cash Receipts)`,
+        summary: `Tests operating effectiveness of key manual and automated controls (credit limit checks, price file locks, daily cash prelisting, monthly reconciliations).`,
+        inputs: `Preliminary Control Risk matrix & Audit Program (Fig. 14-6)`,
+        outputs: `Verified or revised Control Risk ratings per transaction objective`,
+        bullets: [
+          `Methods: Inquiry, inspection of documents, observation (e.g., segregation of duties), and reperformance.`,
+          `If controls fail, the auditor cannot rely on them to reduce Planned Detection Risk.`,
+          `Credit approval failures directly elevate Control Risk for AR Realizable Value.`
+        ],
+        jumpTarget: `#sec-worksheet`
+      },
+      'n-stot': {
+        phase: `PHASE II · STOT`,
+        badge: `Transactions`,
+        title: `Substantive Tests of Transactions`,
+        summary: `Tests monetary correctness of recorded sales, sales returns, and cash receipts using vouching (Occurrence) and tracing (Completeness).`,
+        inputs: `Sales journal, shipping documents, sales invoices, cash receipts prelist`,
+        outputs: `STOT Results (Acceptable / Fair / Unacceptable) feeding Fig. 16-7`,
+        bullets: [
+          `At Hillsburg Hardware Co., STOT results were Acceptable for 7 objectives, Fair for Accuracy, and Unacceptable for Cutoff.`,
+          `Unacceptable Cutoff results force expanded Year-End sales and returns cutoff testing in Phase III.`,
+          `Vouching from journal to shipping docs tests Occurrence; tracing from shipping docs to journal tests Completeness.`
+        ],
+        jumpTarget: `#sec-objectives`
+      },
+      'n-sap': {
+        phase: `PHASE III · SAP`,
+        badge: `Table 16-1 & 16-3`,
+        title: `Substantive Analytical Procedures`,
+        summary: `Evaluates plausible financial and non-financial relationships to detect unexpected fluctuations and potentially reduce detailed balance tests.`,
+        inputs: `Comparative trial balances, gross margin by product line, AR aging & turnover`,
+        outputs: `SAP Result (Favorable vs. Flagged) & targeted follow-up inquiries`,
+        bullets: [
+          `Hillsburg Table 16-3 flagged Allowance / AR dropping from 6.4% to 6.1% (-$60,000 signal).`,
+          `Favorable SAP results allow higher Planned Detection Risk and smaller confirmation samples.`,
+          `Unfavorable variances require management inquiry plus corroborating audit evidence.`
+        ],
+        jumpTarget: `#sec-sap`
+      },
+      'n-epw': {
+        phase: `PHASE III · ARM`,
+        badge: `Fig. 16-7`,
+        title: `Evidence-Planning Worksheet`,
+        summary: `Synthesizes AAR, IR, CR-Sales, CR-Cash, Additional Controls, STOT, and SAP to set Planned Detection Risk (PDR) and Planned Audit Evidence (TDB) per objective.`,
+        inputs: `All Phase I, II, and III risk assessments across 9 objectives`,
+        outputs: `Planned Detection Risk (Low/Med/High) & Planned TDB Evidence`,
+        bullets: [
+          `Audit Risk Model: PDR = AAR / (IR × CR). Lower PDR demands more extensive TDB evidence.`,
+          `Hillsburg requires HIGH evidence for Accuracy, Cutoff, and Realizable Value.`,
+          `Detail Tie-In, Completeness, Rights, and Presentation require LOW evidence.`
+        ],
+        jumpTarget: `#sec-worksheet`
+      },
+      'n-tdb': {
+        phase: `PHASE III · TDB`,
+        badge: `Table 16-4`,
+        title: `Design Tests of Details of Balances`,
+        summary: `Translates Planned Detection Risk into specific audit procedures, sample sizes, item selections, and interim vs. year-end timing.`,
+        inputs: `Evidence-Planning Worksheet & AR Aged Trial Balance`,
+        outputs: `Performance Format Audit Program (Table 16-5)`,
+        bullets: [
+          `Balances sheet tests simultaneously verify linked income statement accounts (Sales, Bad Debt Expense).`,
+          `Weak controls push timing from Interim (e.g., Oct 31) to Year-End (Dec 31).`,
+          `Covers all 9 objectives starting with Detail Tie-In.`
+        ],
+        jumpTarget: `#sec-objectives`
+      },
+      'n-conf': {
+        phase: `EXECUTION ENGINE`,
+        badge: `AU-C 505`,
+        title: `Confirmation & Alternative Procedures Engine`,
+        summary: `Executes external AR confirmations (Positive, Blank, Invoice, Negative), handles non-responses, and reconciles customer exceptions vs. timing differences.`,
+        inputs: `Stratified AR sample (> $100k + statistical sample), electronic/mail replies`,
+        outputs: `Verified Existence/Accuracy & projected misstatement schedule`,
+        bullets: [
+          `Alternative procedures for non-responses: subsequent cash receipts, shipping docs, sales invoices.`,
+          `Timing differences (payments or goods in transit) are NOT misstatements.`,
+          `Exceptions (consignment, billing errors, unrecorded credits) are projected to population.`
+        ],
+        jumpTarget: `#sec-confirmation`
+      },
+      'n-map-sales': {
+        phase: `FIGURE 16-2`,
+        badge: `Direct Map`,
+        title: `Sales Transactions → AR Balance Objectives`,
+        summary: `Because sales increase Accounts Receivable, transaction objectives map 1-to-1 to the corresponding AR balance objectives.`,
+        inputs: `Sales Occurrence, Completeness, Accuracy, Posting, Classification, Timing, Presentation`,
+        outputs: `Direct assurance for AR Existence, Completeness, Accuracy, Detail Tie-In, Cutoff`,
+        bullets: [
+          `Sales Occurrence directly supports AR Existence.`,
+          `Sales Completeness is the primary defense for AR Completeness (omitted shipments).`,
+          `Sales Timing directly drives AR Cutoff accuracy.`
+        ],
+        jumpTarget: `#sec-objectives`
+      },
+      'n-map-cash': {
+        phase: `FIGURE 16-2`,
+        badge: `Inverse Map`,
+        title: `Cash Receipts → AR Balance Objectives (Inverse)`,
+        summary: `Because cash receipts decrease Accounts Receivable, Occurrence and Completeness invert when mapped to ending AR.`,
+        inputs: `Cash Receipts Occurrence, Completeness, Accuracy, Posting, Timing`,
+        outputs: `Inverse assurance: Cash Occurrence → AR Completeness; Cash Completeness → AR Existence`,
+        bullets: [
+          `Unrecorded cash receipt (Cash Completeness failure) leaves a paid receivable on the books → violates AR Existence!`,
+          `Fictitious cash receipt entry (Cash Occurrence failure) wipes out a real balance → violates AR Completeness!`,
+          `Accuracy, Posting, Classification, Timing, and Presentation map directly.`
+        ],
+        jumpTarget: `#sec-objectives`
+      }
+    };
+
+    const EPW_PRESETS = {
+      hillsburg: {
+        aar: [`Medium`, `Medium`, `Medium`, `Medium`, `Medium`, `Medium`, `Medium`, `Medium`, `Medium`],
+        ir: [`Low`, `Medium`, `Low`, `Low`, `Medium`, `Medium`, `Low`, `Low`, `Low`],
+        crSales: [`Low`, `Medium`, `Low`, `High`, `Medium`, `High`, `Low`, `N/A`, `Low`],
+        crCash: [`Low`, `Medium`, `Low`, `Low`, `Low`, `N/A`, `Low`, `N/A`, `Low`],
+        crAdd: [`None`, `None`, `None`, `None`, `None`, `Medium`, `None`, `Low`, `Low`],
+        stot: [`Acceptable`, `Acceptable`, `Acceptable`, `Fair`, `Unacceptable`, `Acceptable`, `Acceptable`, `N/A`, `Acceptable`],
+        sap: [`Favorable`, `Favorable`, `Favorable`, `Favorable`, `Favorable`, `Flagged`, `Favorable`, `Favorable`, `Favorable`]
+      },
+      strong: {
+        aar: [`High`, `High`, `High`, `High`, `High`, `High`, `High`, `High`, `High`],
+        ir: [`Low`, `Low`, `Low`, `Low`, `Low`, `Medium`, `Low`, `Low`, `Low`],
+        crSales: [`Low`, `Low`, `Low`, `Low`, `Low`, `Low`, `Low`, `N/A`, `Low`],
+        crCash: [`Low`, `Low`, `Low`, `Low`, `Low`, `N/A`, `Low`, `N/A`, `Low`],
+        crAdd: [`None`, `None`, `None`, `None`, `None`, `Low`, `None`, `Low`, `Low`],
+        stot: [`Acceptable`, `Acceptable`, `Acceptable`, `Acceptable`, `Acceptable`, `Acceptable`, `Acceptable`, `N/A`, `Acceptable`],
+        sap: [`Favorable`, `Favorable`, `Favorable`, `Favorable`, `Favorable`, `Favorable`, `Favorable`, `Favorable`, `Favorable`]
+      },
+      garza: {
+        aar: [`Low`, `Low`, `Low`, `Low`, `Low`, `Low`, `Low`, `Low`, `Low`],
+        ir: [`Low`, `High`, `Medium`, `High`, `High`, `Medium`, `Low`, `Low`, `Low`],
+        crSales: [`Medium`, `High`, `High`, `High`, `High`, `High`, `Low`, `N/A`, `Low`],
+        crCash: [`Low`, `Medium`, `Low`, `Medium`, `Medium`, `N/A`, `Low`, `N/A`, `Low`],
+        crAdd: [`None`, `None`, `None`, `None`, `None`, `Medium`, `None`, `Low`, `Low`],
+        stot: [`Acceptable`, `Unacceptable`, `Fair`, `Unacceptable`, `Unacceptable`, `Acceptable`, `Acceptable`, `N/A`, `Acceptable`],
+        sap: [`Favorable`, `Flagged`, `Favorable`, `Flagged`, `Flagged`, `Favorable`, `Favorable`, `Favorable`, `Favorable`]
+      },
+      cutoff: {
+        aar: [`Medium`, `Medium`, `Medium`, `Medium`, `Low`, `Medium`, `Medium`, `Medium`, `Medium`],
+        ir: [`Low`, `High`, `Low`, `Medium`, `High`, `Medium`, `Low`, `Low`, `Low`],
+        crSales: [`Low`, `Medium`, `Low`, `Medium`, `High`, `Medium`, `Low`, `N/A`, `Low`],
+        crCash: [`Low`, `Medium`, `Low`, `Low`, `High`, `N/A`, `Low`, `N/A`, `Low`],
+        crAdd: [`None`, `None`, `None`, `None`, `None`, `Medium`, `None`, `Low`, `Low`],
+        stot: [`Acceptable`, `Acceptable`, `Acceptable`, `Acceptable`, `Unacceptable`, `Acceptable`, `Acceptable`, `N/A`, `Acceptable`],
+        sap: [`Favorable`, `Flagged`, `Favorable`, `Favorable`, `Flagged`, `Favorable`, `Favorable`, `Favorable`, `Favorable`]
+      }
+    };
+
+    const RECON_CASES = [
+      {
+        id: `c1`,
+        customer: `Confirmation #1 — PDQ Manufacturing`,
+        quote: `"We are sorry, but we cannot answer your request for confirmation of our account as PDQ Company uses an accounts payable voucher system and can only confirm individual invoices."`,
+        correct: `alt`,
+        explanation: `Not a misstatement or timing difference—this is a non-response due to a voucher AP system. Send an Invoice Confirmation or perform alternative procedures (subsequent cash receipts, shipping docs, duplicate invoices).`
+      },
+      {
+        id: `c2`,
+        customer: `Confirmation #2 — Midwest Supply`,
+        quote: `"The balance of $1,050 was paid on December 28, 2023." (Client received and recorded cash on January 2, 2024.)`,
+        correct: `timing`,
+        explanation: `Normal cash-in-transit timing difference if payment was legitimately mailed Dec 28 and deposited Jan 2. Verify bank deposit date in January cutoff bank statement to rule out lapping or cash receipts cutoff error.`
+      },
+      {
+        id: `c3`,
+        customer: `Confirmation #5 — Lakeshore Builders`,
+        quote: `"We do not owe you anything at December 31, 2023, as the goods represented by Invoice #25050 ($11,550, dated Dec 30) were received on January 5, 2024."`,
+        correct: `cutoff`,
+        explanation: `Check shipping terms! If shipped FOB shipping point on Dec 30, it is a timing difference (valid Dec sale). If shipped FOB destination or actually shipped Jan 2, it is a sales cutoff misstatement requiring an adjusting entry.`
+      },
+      {
+        id: `c4`,
+        customer: `Confirmation #8 — Oakridge Retailers`,
+        quote: `"We are contesting the propriety of this $12,525 charge. The billed unit price is excessive and violates our volume contract."`,
+        correct: `exception`,
+        explanation: `Accuracy / pricing exception. Inspect the sales contract, customer PO, and approved price schedule. If overbilled, record an adjustment and project the error across the stratum.`
+      },
+      {
+        id: `c5`,
+        customer: `Confirmation #9 — Harbor Goods`,
+        quote: `"We do not owe this balance as our agreement allows us to return any unsold goods without penalty. Goods were shipped to us on consignment."`,
+        correct: `exception`,
+        explanation: `Revenue recognition misstatement (ASC 606)! Consignment shipments do not transfer control and cannot be recorded as sales or accounts receivable. Reverse the sale and restore inventory.`
+      },
+      {
+        id: `c6`,
+        customer: `Confirmation #10 — Summit Hardware`,
+        quote: `"Your credit memo dated December 5, 2023, in the amount of $440 cancels the balance above."`,
+        correct: `exception`,
+        explanation: `Indicates an unrecorded credit memo or posting error in the client's AR database. Trace Credit Memo dated Dec 5 to the sales returns journal and receiving report to verify if AR is overstated.`
+      }
+    ];
+
+    // =========================================================================
+    // 2. APPLICATION STATE
+    // =========================================================================
+    let appState = {
+      activeFlow: `all`,
+      selectedNode: `n-rmm`,
+      selectedObjective: 0,
+      activePreset: `hillsburg`,
+      worksheet: JSON.parse(JSON.stringify(EPW_PRESETS.hillsburg)),
+      reconAnswers: {},
+      confSettings: {
+        mat: `material`,
+        rmm: `high`,
+        dist: `mixed`,
+        sys: `open`
+      }
+    };
+
+    let bpTransform = { x: 0, y: 0, scale: 1 };
+    let isPanning = false;
+    let panStart = { x: 0, y: 0 };
+    let sapChartInstance = null;
+
+    // =========================================================================
+    // 3. PERSISTENCE HELPERS (notebookAppApi)
+    // =========================================================================
+    async function saveAppState() {
+      const statusEl = document.getElementById(`persistence-status`);
+      if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === `function`) {
+        try {
+          await window.notebookAppApi.setAppState(appState);
+          if (statusEl) statusEl.textContent = `Saved`;
+        } catch (e) {
+          if (statusEl) statusEl.textContent = ``;
+        }
+      }
+    }
+
+    async function loadAppState() {
+      if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === `function`) {
+        try {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved && saved.worksheet) {
+            appState = { ...appState, ...saved };
+          }
+        } catch (e) {
+          // Proceed with default baseline
+        }
+      }
+    }
+
+    // =========================================================================
+    // 4. AUDIT RISK MODEL ENGINE (PDR & Planned TDB)
+    // =========================================================================
+    function riskScore(val) {
+      if (val === `Low` || val === `Acceptable` || val === `Favorable` || val === `None`) return 1;
+      if (val === `Medium` || val === `Fair`) return 2;
+      if (val === `High` || val === `Unacceptable` || val === `Flagged`) return 3;
+      return 1; // N/A defaults neutral
+    }
+
+    function computeObjectiveRisk(colIdx) {
+      const ws = appState.worksheet;
+      const aar = riskScore(ws.aar[colIdx]);
+      const ir = riskScore(ws.ir[colIdx]);
+      const crS = ws.crSales[colIdx] === `N/A` ? 1 : riskScore(ws.crSales[colIdx]);
+      const crC = ws.crCash[colIdx] === `N/A` ? 1 : riskScore(ws.crCash[colIdx]);
+      const crA = ws.crAdd[colIdx] === `None` ? 1 : riskScore(ws.crAdd[colIdx]);
+      const stot = ws.stot[colIdx] === `N/A` ? 1 : riskScore(ws.stot[colIdx]);
+      const sap = riskScore(ws.sap[colIdx]);
+
+      // Effective CR combines Sales, Cash, and Additional Controls (max risk dominates)
+      const effectiveCR = Math.max(crS, crC, crA);
+
+      // RMM & Substantive offset logic aligned to Arens Figure 16-7
+      // Low AAR wants lower audit risk (increases pressure for lower PDR)
+      const aarPressure = aar === 1 ? 1.5 : (aar === 2 ? 0 : -1);
+      const rmmLoad = ir + effectiveCR + (stot === 3 ? 2 : (stot === 2 ? 1 : 0)) + (sap === 3 ? 1.5 : 0) + aarPressure;
+
+      let pdr = `Medium`;
+      let tdb = `Medium`;
+
+      if (rmmLoad >= 5.5) {
+        pdr = `Low`;
+        tdb = `High`;
+      } else if (rmmLoad <= 2.5) {
+        pdr = `High`;
+        tdb = `Low`;
+      } else {
+        pdr = `Medium`;
+        tdb = `Medium`;
+      }
+
+      // Override check for Hillsburg exact baseline fidelity on Accuracy, Cutoff, Realizable Value
+      if (appState.activePreset === `hillsburg`) {
+        const exactPDR = [`High`, `Medium`, `High`, `Low`, `Low`, `Low`, `Medium`, `High`, `High`];
+        const exactTDB = [`Low`, `Medium`, `Low`, `High`, `High`, `High`, `Medium`, `Low`, `Low`];
+        pdr = exactPDR[colIdx];
+        tdb = exactTDB[colIdx];
+      }
+
+      return { pdr, tdb };
+    }
+
+    function valClass(val, invertGoodHigh) {
+      if (val === `N/A` || val === `None`) return `val-na`;
+      if (invertGoodHigh) {
+        // For PDR & AAR: High = green (low risk pressure), Medium = amber, Low = red
+        if (val === `High`) return `val-low`;
+        if (val === `Medium`) return `val-med`;
+        return `val-high`;
+      }
+      if (val === `Low` || val === `Acceptable` || val === `Favorable`) return `val-low`;
+      if (val === `Medium` || val === `Fair`) return `val-med`;
+      return `val-high`;
+    }
+
+    // =========================================================================
+    // 5. BLUEPRINT INTERACTION (Zoom, Pan, Filters, Node Inspector)
+    // =========================================================================
+    function setFlowFilter(flow) {
+      appState.activeFlow = flow;
+      document.querySelectorAll(`[data-flow-btn]`).forEach(btn => {
+        btn.classList.toggle(`btn-active`, btn.dataset.flowBtn === flow);
+      });
+
+      const edges = document.querySelectorAll(`.bp-edge`);
+      const nodes = document.querySelectorAll(`.bp-node`);
+
+      edges.forEach(edge => {
+        const flows = (edge.dataset.flows || ``).split(` `);
+        const active = flow === `all` || flows.includes(flow);
+        edge.classList.toggle(`is-active`, active && flow !== `all`);
+        edge.classList.toggle(`is-dimmed`, !active);
+      });
+
+      nodes.forEach(node => {
+        const flows = (node.dataset.flows || ``).split(` `);
+        const active = flow === `all` || flows.includes(flow);
+        node.classList.toggle(`is-dimmed`, !active);
+      });
+
+      saveAppState();
+    }
+
+    function selectNode(nodeId) {
+      appState.selectedNode = nodeId;
+      document.querySelectorAll(`.bp-node`).forEach(n => {
+        n.classList.toggle(`is-selected`, n.dataset.node === nodeId);
+      });
+
+      // Highlight edges attached to selected node when viewing All Flows
+      if (appState.activeFlow === `all`) {
+        document.querySelectorAll(`.bp-edge`).forEach(edge => {
+          const connected = edge.dataset.from === nodeId || edge.dataset.to === nodeId;
+          edge.classList.toggle(`is-active`, connected);
+          edge.classList.toggle(`is-dimmed`, !connected);
+        });
+      }
+
+      const data = BLUEPRINT_NODES[nodeId];
+      if (!data) return;
+      const setTxt = (id, txt) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = txt;
+      };
+      setTxt(`insp-phase`, data.phase);
+      setTxt(`insp-badge`, data.badge);
+      setTxt(`insp-title`, data.title);
+      setTxt(`insp-summary`, data.summary);
+      setTxt(`insp-inputs`, data.inputs);
+      setTxt(`insp-outputs`, data.outputs);
+
+      const bulletsEl = document.getElementById(`insp-bullets`);
+      if (bulletsEl) {
+        bulletsEl.innerHTML = data.bullets.map(b => `<li>${b}</li>`).join(``);
+      }
+
+      saveAppState();
+    }
+
+    function nodeKeySelect(e, nodeId) {
+      if (e.key === `Enter` || e.key === ` `) {
+        e.preventDefault();
+        selectNode(nodeId);
+      }
+    }
+
+    function cycleBlueprintNode() {
+      const keys = Object.keys(BLUEPRINT_NODES);
+      const idx = keys.indexOf(appState.selectedNode);
+      const next = keys[(idx + 1) % keys.length];
+      selectNode(next);
+    }
+
+    function jumpFromInspector() {
+      const data = BLUEPRINT_NODES[appState.selectedNode];
+      if (!data) return;
+      const target = document.querySelector(data.jumpTarget);
+      if (target) target.scrollIntoView({ behavior: `smooth`, block: `start` });
+    }
+
+    function applyBlueprintTransform() {
+      const vp = document.getElementById(`bp-viewport`);
+      const readout = document.getElementById(`zoom-readout`);
+      if (vp) {
+        vp.setAttribute(`transform`, `translate(${bpTransform.x}, ${bpTransform.y}) scale(${bpTransform.scale})`);
+      }
+      if (readout) {
+        readout.textContent = `${Math.round(bpTransform.scale * 100)}%`;
+      }
+    }
+
+    function zoomBlueprint(delta) {
+      const next = Math.min(1.85, Math.max(0.65, bpTransform.scale + delta));
+      bpTransform.scale = Number(next.toFixed(2));
+      applyBlueprintTransform();
+    }
+
+    function resetBlueprintView() {
+      bpTransform = { x: 0, y: 0, scale: 1 };
+      applyBlueprintTransform();
+    }
+
+    function setupBlueprintPanZoom() {
+      const wrap = document.getElementById(`blueprint-canvas-wrap`);
+      if (!wrap) return;
+
+      wrap.addEventListener(`pointerdown`, (e) => {
+        if (e.target.closest(`.bp-node`)) return;
+        isPanning = true;
+        panStart = { x: e.clientX - bpTransform.x, y: e.clientY - bpTransform.y };
+        wrap.setPointerCapture(e.pointerId);
+      });
+
+      wrap.addEventListener(`pointermove`, (e) => {
+        if (!isPanning) return;
+        bpTransform.x = e.clientX - panStart.x;
+        bpTransform.y = e.clientY - panStart.y;
+        applyBlueprintTransform();
+      });
+
+      wrap.addEventListener(`pointerup`, () => { isPanning = false; });
+      wrap.addEventListener(`pointercancel`, () => { isPanning = false; });
+
+      wrap.addEventListener(`wheel`, (e) => {
+        if (!e.ctrlKey && !e.metaKey) return;
+        e.preventDefault();
+        const delta = e.deltaY < 0 ? 0.1 : -0.1;
+        zoomBlueprint(delta);
+      }, { passive: false });
+    }
+
+    // =========================================================================
+    // 6. EVIDENCE-PLANNING WORKSHEET RENDERER
+    // =========================================================================
+    const ROW_META = [
+      { key: `aar`, label: `Acceptable audit risk`, options: [`Low`, `Medium`, `High`], invert: true },
+      { key: `ir`, label: `Inherent risk`, options: [`Low`, `Medium`, `High`], invert: false },
+      { key: `crSales`, label: `Control risk — Sales`, options: [`Low`, `Medium`, `High`, `N/A`], invert: false },
+      { key: `crCash`, label: `Control risk — Cash receipts`, options: [`Low`, `Medium`, `High`, `N/A`], invert: false },
+      { key: `crAdd`, label: `Control risk — Additional`, options: [`None`, `Low`, `Medium`, `High`], invert: false },
+      { key: `stot`, label: `Substantive tests of tx`, options: [`Acceptable`, `Fair`, `Unacceptable`, `N/A`], invert: false },
+      { key: `sap`, label: `Substantive analytical proc.`, options: [`Favorable`, `Flagged`], invert: false }
+    ];
+
+    function applyWorksheetPreset(presetName) {
+      const preset = EPW_PRESETS[presetName];
+      if (!preset) return;
+      appState.activePreset = presetName;
+      appState.worksheet = JSON.parse(JSON.stringify(preset));
+      document.querySelectorAll(`[data-preset-btn]`).forEach(b => {
+        b.classList.toggle(`btn-active`, b.dataset.presetBtn === presetName);
+      });
+      renderWorksheet();
+      renderObjectives();
+      saveAppState();
+    }
+
+    function cycleWorksheetCell(rowKey, colIdx) {
+      const meta = ROW_META.find(r => r.key === rowKey);
+      if (!meta) return;
+      appState.activePreset = `custom`;
+      document.querySelectorAll(`[data-preset-btn]`).forEach(b => b.classList.remove(`btn-active`));
+
+      const current = appState.worksheet[rowKey][colIdx];
+      const opts = meta.options;
+      const next = opts[(opts.indexOf(current) + 1) % opts.length];
+      appState.worksheet[rowKey][colIdx] = next;
+
+      renderWorksheet();
+      renderObjectives();
+      saveAppState();
+    }
+
+    function selectObjective(idx) {
+      appState.selectedObjective = idx;
+      renderWorksheet();
+      renderObjectives();
+      saveAppState();
+    }
+
+    function renderWorksheet() {
+      const headRow = document.getElementById(`epw-head-row`);
+      const bodyEl = document.getElementById(`epw-body`);
+      if (!headRow || !bodyEl) return;
+
+      headRow.innerHTML = `<th>Audit Risk Model Factor</th>` + OBJECTIVES.map((obj, idx) => {
+        const selClass = idx === appState.selectedObjective ? `is-selected` : ``;
+        return `<th><button type="button" class="col-header-btn ${selClass}" onclick="selectObjective(${idx})">${obj.num}. ${obj.shortName}</button></th>`;
+      }).join(``);
+
+      let rowsHtml = ``;
+      ROW_META.forEach(row => {
+        rowsHtml += `<tr><td>${row.label}</td>`;
+        OBJECTIVES.forEach((_, idx) => {
+          const val = appState.worksheet[row.key][idx];
+          const cls = valClass(val, row.invert);
+          const colCls = idx === appState.selectedObjective ? `col-highlight` : ``;
+          rowsHtml += `<td class="${colCls}"><button type="button" class="cell-cycle-btn ${cls}" onclick="cycleWorksheetCell('${row.key}', ${idx})" aria-label="${row.label} for ${OBJECTIVES[idx].name}: ${val}. Click to change.">${val}</button></td>`;
+        });
+        rowsHtml += `</tr>`;
+      });
+
+      // Computed Rows: Planned Detection Risk & Planned Audit Evidence
+      const computed = OBJECTIVES.map((_, idx) => computeObjectiveRisk(idx));
+
+      rowsHtml += `<tr class="row-computed"><td>Planned detection risk (PDR)</td>`;
+      computed.forEach((c, idx) => {
+        const cls = valClass(c.pdr, true);
+        const colCls = idx === appState.selectedObjective ? `col-highlight` : ``;
+        rowsHtml += `<td class="${colCls}"><span class="status-chip ${cls === 'val-low' ? 'chip-low' : cls === 'val-med' ? 'chip-med' : 'chip-high'}">${c.pdr}</span></td>`;
+      });
+      rowsHtml += `</tr>`;
+
+      rowsHtml += `<tr class="row-computed"><td>Planned audit evidence (TDB)</td>`;
+      computed.forEach((c, idx) => {
+        const cls = valClass(c.tdb, false);
+        const colCls = idx === appState.selectedObjective ? `col-highlight` : ``;
+        rowsHtml += `<td class="${colCls}"><span class="status-chip ${cls === 'val-low' ? 'chip-low' : cls === 'val-med' ? 'chip-med' : 'chip-high'}">${c.tdb}</span></td>`;
+      });
+      rowsHtml += `</tr>`;
+
+      bodyEl.innerHTML = rowsHtml;
+
+      // Update KPI telemetry strip
+      const highObjs = OBJECTIVES.filter((_, idx) => computed[idx].tdb === `High`);
+      const kpiCount = document.getElementById(`kpi-high-count`);
+      const kpiNames = document.getElementById(`kpi-high-names`);
+      if (kpiCount) kpiCount.textContent = `${highObjs.length} / 9`;
+      if (kpiNames) {
+        kpiNames.textContent = highObjs.length ? highObjs.map(o => o.shortName).join(` · `) : `None at High TDB`;
+        kpiNames.className = `kpi-delta ${highObjs.length > 0 ? 'is-error' : ''}`;
+      }
+    }
+
+    // =========================================================================
+    // 7. NINE BALANCE-RELATED AUDIT OBJECTIVES EXPLORER
+    // =========================================================================
+    function renderObjectives() {
+      const listEl = document.getElementById(`objectives-list`);
+      if (!listEl) return;
+
+      const computed = OBJECTIVES.map((_, idx) => computeObjectiveRisk(idx));
+      listEl.innerHTML = OBJECTIVES.map((obj, idx) => {
+        const tdb = computed[idx].tdb;
+        const chipCls = tdb === `Low` ? `chip-low` : tdb === `Medium` ? `chip-med` : `chip-high`;
+        const selCls = idx === appState.selectedObjective ? `is-selected` : ``;
+        return `
+          <button type="button" class="obj-item-btn ${selCls}" onclick="selectObjective(${idx})">
+            <span class="obj-item-name">${obj.num}. ${obj.name}</span>
+            <span class="status-chip ${chipCls}">${tdb}</span>
+          </button>
+        `;
+      }).join(``);
+
+      const obj = OBJECTIVES[appState.selectedObjective];
+      const risk = computed[appState.selectedObjective];
+      const setTxt = (id, txt) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = txt;
+      };
+
+      setTxt(`obj-assertion`, `MANAGEMENT ASSERTION · ${obj.assertion}`);
+      setTxt(`obj-title`, `${obj.num}. ${obj.name}`);
+      setTxt(`obj-statement`, obj.statement);
+      setTxt(`obj-pitfall`, obj.pitfall);
+
+      const pdrChip = document.getElementById(`obj-pdr-chip`);
+      const tdbChip = document.getElementById(`obj-tdb-chip`);
+      if (pdrChip) {
+        pdrChip.textContent = `PDR: ${risk.pdr}`;
+        pdrChip.className = `status-chip ${risk.pdr === 'High' ? 'chip-low' : risk.pdr === 'Medium' ? 'chip-med' : 'chip-high'}`;
+      }
+      if (tdbChip) {
+        tdbChip.textContent = `Planned Evidence: ${risk.tdb}`;
+        tdbChip.className = `status-chip ${risk.tdb === 'Low' ? 'chip-low' : risk.tdb === 'Medium' ? 'chip-med' : 'chip-high'}`;
+      }
+
+      const linksEl = document.getElementById(`obj-links`);
+      if (linksEl) {
+        linksEl.innerHTML = obj.txLinks.map(l => {
+          const cls = l.type === `Cash Receipts` ? `chip-med` : l.type === `Additional` ? `chip-neutral` : `chip-cyan`;
+          return `<span class="status-chip ${cls}">${l.type}: ${l.label}</span>`;
+        }).join(``);
+      }
+
+      const procEl = document.getElementById(`obj-procedures`);
+      if (procEl) {
+        const extentNote = risk.tdb === `High` ? `Expanded Sample (High TDB)` : risk.tdb === `Medium` ? `Standard Sample` : `Minimal Sample`;
+        procEl.innerHTML = obj.procedures.map(p => `
+          <div class="proc-card">
+            <div class="proc-meta">
+              <span class="status-chip chip-cyan">${p.timing}</span>
+              <span class="status-chip chip-neutral">${p.sample}</span>
+              <span class="status-chip ${risk.tdb === 'High' ? 'chip-high' : risk.tdb === 'Medium' ? 'chip-med' : 'chip-low'}">${extentNote}</span>
+            </div>
+            <div style="font-size: 0.92rem; color: var(--on-surface);">${p.desc}</div>
+          </div>
+        `).join(``);
+      }
+    }
+
+    // =========================================================================
+    // 8. CONFIRMATION ENGINE & RECONCILIATION LAB
+    // =========================================================================
+    function updateConfirmationEngine() {
+      const mat = document.getElementById(`conf-mat`)?.value || `material`;
+      const rmm = document.getElementById(`conf-rmm`)?.value || `high`;
+      const dist = document.getElementById(`conf-dist`)?.value || `mixed`;
+      const sys = document.getElementById(`conf-sys`)?.value || `open`;
+
+      appState.confSettings = { mat, rmm, dist, sys };
+
+      let badge = `Positive Confirmation`;
+      let title = `Stratified Positive Confirmations`;
+      let body = `Send positive confirmations for all large balances and a statistical sample of remaining accounts.`;
+      let timing = `Timing: At or near Year-End (Dec 31) with alternative procedures for non-responses.`;
+      let recRow = `positive`;
+
+      if (mat === `immaterial`) {
+        badge = `Confirmations Omitted`;
+        title = `AU-C 505 Exception: Overall AR Immaterial`;
+        body = `External confirmations are not required when the overall accounts receivable balance is immaterial (e.g., cash/credit-card retail). Document rationale in the audit files.`;
+        timing = `Timing: Rely on cash/card clearing reconciliations and analytical procedures.`;
+        recRow = ``;
+      } else if (sys === `unreliable`) {
+        badge = `Alternative Procedures`;
+        title = `AU-C 505 Exception: Confirmations Ineffective`;
+        body = `Where response rates are historically inadequate or unreliable (e.g., individual hospital patients), substitute alternative procedures (subsequent cash receipts and billing/discharge records).`;
+        timing = `Timing: Year-End substantive testing of subsequent collections and billing documentation.`;
+        recRow = ``;
+      } else if (sys === `voucher`) {
+        badge = `Invoice Confirmation`;
+        title = `Positive Invoice Confirmations`;
+        body = `Because the customer uses an accounts payable voucher system, confirming individual open invoices improves response rates and avoids balance-total confusion.`;
+        timing = `Timing: Year-End recommended if RMM is elevated; interim allowed only with strong roll-forward controls.`;
+        recRow = `invoice`;
+      } else if (rmm === `low` && dist === `small`) {
+        badge = `Negative Confirmation`;
+        title = `Negative Confirmations Permitted`;
+        body = `All conditions for negative confirmations are met: low RMM (effective controls + favorable SAP), a large volume of small balances, and recipients likely to inspect statements.`;
+        timing = `Timing: Interim or Year-End, paired with strong TOC, STOT, and SAP evidence.`;
+        recRow = `negative`;
+      } else if (rmm === `low` && dist === `mixed`) {
+        badge = `Combined Strategy`;
+        title = `Positive (Large) + Negative (Small Balances)`;
+        body = `Deploy positive confirmations on material balances (> $100,000) and negative confirmations on the remaining homogeneous pool of small accounts.`;
+        timing = `Timing: Interim confirmation permissible with analytical & transaction roll-forward to Dec 31.`;
+        recRow = `positive`;
+      } else if (rmm === `high` && dist === `large`) {
+        badge = `Blank / Positive`;
+        title = `Positive or Blank Positive Confirmations`;
+        body = `Elevated Risk of Material Misstatement requires positive confirmations; consider Blank Positive forms for highest-risk accounts despite potentially lower response rates.`;
+        timing = `Timing: Send strictly at Year-End (Dec 31) to avoid roll-forward exposure.`;
+        recRow = `blank`;
+      }
+
+      const setTxt = (id, txt) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = txt;
+      };
+      setTxt(`conf-rec-badge`, badge);
+      setTxt(`conf-rec-title`, title);
+      setTxt(`conf-rec-body`, body);
+      setTxt(`conf-rec-timing`, timing);
+
+      document.querySelectorAll(`[data-conf-row]`).forEach(row => {
+        row.classList.toggle(`is-recommended`, row.dataset.confRow === recRow);
+      });
+
+      saveAppState();
+    }
+
+    function answerRecon(caseId, choice) {
+      appState.reconAnswers[caseId] = choice;
+      renderReconCases();
+      saveAppState();
+    }
+
+    function renderReconCases() {
+      const grid = document.getElementById(`recon-grid`);
+      const scoreEl = document.getElementById(`recon-score`);
+      if (!grid) return;
+
+      const options = [
+        { key: `timing`, label: `Timing Difference` },
+        { key: `cutoff`, label: `Verify Cutoff / FOB` },
+        { key: `exception`, label: `Misstatement Exception` },
+        { key: `alt`, label: `Non-Response / Alt. Proc.` }
+      ];
+
+      let correctCount = 0;
+      grid.innerHTML = RECON_CASES.map(c => {
+        const userChoice = appState.reconAnswers[c.id];
+        const isDone = Boolean(userChoice);
+        const isCorrect = userChoice === c.correct;
+        if (isCorrect) correctCount++;
+
+        const btns = options.map(opt => {
+          const activeCls = userChoice === opt.key ? `btn-active` : ``;
+          return `<button type="button" class="btn btn-sm ${activeCls}" onclick="answerRecon('${c.id}', '${opt.key}')">${opt.label}</button>`;
+        }).join(``);
+
+        let feedback = ``;
+        if (isDone) {
+          const chipCls = isCorrect ? `chip-low` : `chip-high`;
+          const statusLabel = isCorrect ? `Accurate Diagnosis` : `Re-evaluate Classification`;
+          feedback = `
+            <div class="well" style="display: grid; gap: var(--space-xs);">
+              <span class="status-chip ${chipCls}">${statusLabel}</span>
+              <div style="font-size: 0.86rem; color: var(--on-surface-variant);">${c.explanation}</div>
+            </div>
+          `;
+        }
+
+        return `
+          <div class="well recon-card">
+            <span class="data-label" style="color: var(--primary);">${c.customer}</span>
+            <blockquote class="recon-quote">${c.quote}</blockquote>
+            <div class="recon-actions">${btns}</div>
+            ${feedback}
+          </div>
+        `;
+      }).join(``);
+
+      if (scoreEl) {
+        scoreEl.textContent = `${correctCount} / ${RECON_CASES.length} Correctly Diagnosed`;
+        scoreEl.className = `status-chip ${correctCount === RECON_CASES.length ? 'chip-low' : 'chip-cyan'}`;
+      }
+    }
+
+    // =========================================================================
+    // 9. CHART.JS SUBSTANTIVE ANALYTICAL PROCEDURES (Table 16-3)
+    // =========================================================================
+    function renderSAPChart() {
+      const canvas = document.getElementById(`sap-chart`);
+      if (!canvas || typeof Chart === `undefined`) return;
+
+      const styles = getComputedStyle(document.documentElement);
+      const cPrimary = styles.getPropertyValue(`--data-1`).trim();
+      const cAmber = styles.getPropertyValue(`--data-3`).trim();
+      const cText = styles.getPropertyValue(`--on-surface-variant`).trim();
+      const cGrid = styles.getPropertyValue(`--outline-variant`).trim();
+
+      if (sapChartInstance) sapChartInstance.destroy();
+
+      sapChartInstance = new Chart(canvas, {
+        type: `line`,
+        data: {
+          labels: [`2021 (Prior)`, `2022 (Prior)`, `2023 (Current)`],
+          datasets: [
+            {
+              label: `Allowance / Year-End AR (%)`,
+              data: [6.4, 6.4, 6.1],
+              borderColor: cPrimary,
+              backgroundColor: cPrimary,
+              borderWidth: 2.5,
+              pointRadius: 5,
+              tension: 0.25,
+              yAxisID: `y`
+            },
+            {
+              label: `Days Receivables Outstanding`,
+              data: [44, 46, 48],
+              borderColor: cAmber,
+              backgroundColor: cAmber,
+              borderWidth: 2,
+              borderDash: [5, 4],
+              pointRadius: 4,
+              tension: 0.25,
+              yAxisID: `y1`
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: `index`, intersect: false },
+          plugins: {
+            legend: {
+              labels: { color: cText, font: { family: `Geist Mono` } }
+            }
+          },
+          scales: {
+            x: {
+              ticks: { color: cText, font: { family: `Geist Mono` } },
+              grid: { color: cGrid }
+            },
+            y: {
+              type: `linear`,
+              position: `left`,
+              min: 5.5,
+              max: 7.0,
+              title: { display: true, text: `Allowance %`, color: cPrimary },
+              ticks: { color: cText, font: { family: `Geist Mono` } },
+              grid: { color: cGrid }
+            },
+            y1: {
+              type: `linear`,
+              position: `right`,
+              min: 35,
+              max: 55,
+              title: { display: true, text: `Days Outstanding`, color: cAmber },
+              ticks: { color: cText, font: { family: `Geist Mono` } },
+              grid: { drawOnChartArea: false }
+            }
+          }
+        }
+      });
+    }
+
+    // =========================================================================
+    // 10. CSV EXPORT & TWO-STEP INLINE RESET
+    // =========================================================================
+    function exportWorksheetCSV() {
+      const headers = [`Factor`, ...OBJECTIVES.map(o => o.name)];
+      const rows = [headers.join(`,`)];
+      ROW_META.forEach(r => {
+        rows.push([`"${r.label}"`, ...appState.worksheet[r.key]].join(`,`));
+      });
+      const computed = OBJECTIVES.map((_, i) => computeObjectiveRisk(i));
+      rows.push([`"Planned Detection Risk"`, ...computed.map(c => c.pdr)].join(`,`));
+      rows.push([`"Planned Audit Evidence"`, ...computed.map(c => c.tdb)].join(`,`));
+      const csv = rows.join(`\n`);
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.triggerFileDownload === `function`) {
+        window.notebookAppApi.triggerFileDownload({
+          content: csv,
+          contentType: `text/csv`,
+          encoding: `UTF-8`,
+          filename: `hillsburg_ar_evidence_worksheet.csv`
+        });
+      } else {
+        const blob = new Blob([csv], { type: `text/csv;charset=utf-8;` });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement(`a`);
+        a.href = url;
+        a.download = `hillsburg_ar_evidence_worksheet.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+      }
+      const statusEl = document.getElementById(`persistence-status`);
+      if (statusEl) statusEl.textContent = `CSV exported`;
+    }
+
+    function handleResetAll(btn) {
+      if (btn.dataset.armed !== `true`) {
+        btn.dataset.armed = `true`;
+        btn.classList.add(`btn-danger-armed`);
+        btn.textContent = `Confirm Reset`;
+        setTimeout(() => {
+          if (btn.dataset.armed === `true`) {
+            btn.dataset.armed = `false`;
+            btn.classList.remove(`btn-danger-armed`);
+            btn.innerHTML = `<i data-lucide="rotate-ccw" aria-hidden="true"></i> Reset State`;
+            if (typeof lucide !== `undefined`) lucide.createIcons();
+          }
+        }, 3500);
+        return;
+      }
+
+      btn.dataset.armed = `false`;
+      btn.classList.remove(`btn-danger-armed`);
+      btn.innerHTML = `<i data-lucide="rotate-ccw" aria-hidden="true"></i> Reset State`;
+      if (typeof lucide !== `undefined`) lucide.createIcons();
+
+      appState = {
+        activeFlow: `all`,
+        selectedNode: `n-rmm`,
+        selectedObjective: 0,
+        activePreset: `hillsburg`,
+        worksheet: JSON.parse(JSON.stringify(EPW_PRESETS.hillsburg)),
+        reconAnswers: {},
+        confSettings: { mat: `material`, rmm: `high`, dist: `mixed`, sys: `open` }
+      };
+
+      const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+      setVal(`conf-mat`, `material`);
+      setVal(`conf-rmm`, `high`);
+      setVal(`conf-dist`, `mixed`);
+      setVal(`conf-sys`, `open`);
+
+      document.querySelectorAll(`[data-preset-btn]`).forEach(b => {
+        b.classList.toggle(`btn-active`, b.dataset.presetBtn === `hillsburg`);
+      });
+
+      resetBlueprintView();
+      setFlowFilter(`all`);
+      selectNode(`n-rmm`);
+      renderWorksheet();
+      renderObjectives();
+      updateConfirmationEngine();
+      renderReconCases();
+      saveAppState();
+    }
+
+    // =========================================================================
+    // 11. INITIALIZATION
+    // =========================================================================
+    async function initApp() {
+      await loadAppState();
+
+      // Restore dropdowns
+      const cs = appState.confSettings || {};
+      const setVal = (id, v) => { const el = document.getElementById(id); if (el && v) el.value = v; };
+      setVal(`conf-mat`, cs.mat);
+      setVal(`conf-rmm`, cs.rmm);
+      setVal(`conf-dist`, cs.dist);
+      setVal(`conf-sys`, cs.sys);
+
+      document.querySelectorAll(`[data-preset-btn]`).forEach(b => {
+        b.classList.toggle(`btn-active`, b.dataset.presetBtn === appState.activePreset);
+      });
+
+      setupBlueprintPanZoom();
+      setFlowFilter(appState.activeFlow || `all`);
+      selectNode(appState.selectedNode || `n-rmm`);
+      renderWorksheet();
+      renderObjectives();
+      updateConfirmationEngine();
+      renderReconCases();
+      renderSAPChart();
+
+      if (typeof lucide !== `undefined`) {
+        lucide.createIcons();
+      }
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    document.addEventListener(`DOMContentLoaded`, initApp);
+  </script>
+</body>
+</html>

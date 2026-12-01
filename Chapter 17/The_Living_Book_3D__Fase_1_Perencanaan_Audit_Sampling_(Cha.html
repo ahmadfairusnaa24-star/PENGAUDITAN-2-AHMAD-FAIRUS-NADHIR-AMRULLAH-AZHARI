@@ -1,0 +1,2435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="tool">
+  <meta name="design-style" content="charter">
+  <title>The Living Book 3D: Phase 1 Audit Sampling Planning Engine</title>
+  <link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&family=Inter:wght@100..900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+      --background: #f7f4ec;
+      --surface-container-low: #fffdf8;
+      --surface-container: #ece5d4;
+      --surface-container-high: #e3dac4;
+      --on-surface: #1c1f26;
+      --on-surface-variant: #4f5360;
+      --outline: #b08d57;
+      --outline-variant: #d9cfb8;
+      --primary: #14213d;
+      --on-primary: #f7f4ec;
+      --primary-container: #e3e6ee;
+      --on-primary-container: #14213d;
+      --secondary: #2d5a4a;
+      --tertiary: #8a6a35;
+      --error: #9b2c2c;
+      --on-error: #f7f4ec;
+      --positive: #2d5a4a;
+      --warning: #b45309;
+      --focus: #14213d;
+
+      --data-1: #14213d;
+      --data-2: #8a6a35;
+      --data-3: #2d5a4a;
+      --data-4: #5b7aa0;
+      --data-context: #c2bba9;
+
+      --font-headline: 'Libre Caslon Text', serif;
+      --font-body: 'Inter', sans-serif;
+      --font-label: 'Inter', sans-serif;
+
+      --rounded: 0.125rem;
+      --rounded-lg: 0.125rem;
+      --rounded-full: 0.125rem;
+
+      --brass-rule: 2px solid var(--outline);
+      --hairline: 1px solid var(--outline-variant);
+      --leaf-underline: 0 1px 0 var(--outline-variant);
+
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100vh;
+      overflow-x: clip;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: 15px;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Accessibility focus state */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Master Container */
+    .app-viewport {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      background: radial-gradient(circle at 50% 10%, #fffbf2 0%, #ece5d4 60%, #ded4bf 100%);
+    }
+
+    /* Title Band - Charter Defining Treatment #1 */
+    .title-band {
+      background: var(--primary);
+      color: var(--on-primary);
+      padding: var(--space-lg) var(--space-xl);
+      border-bottom: 3px solid var(--outline);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-md);
+      position: relative;
+      z-index: 20;
+    }
+
+    .title-brand-area {
+      max-width: 780px;
+    }
+
+    .title-kicker {
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: color-mix(in srgb, var(--outline) 75%, var(--on-primary));
+      margin-bottom: var(--space-xs);
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    .title-band h1 {
+      font-family: var(--font-headline);
+      font-size: clamp(1.4rem, 1.1rem + 1.2vw, 2.2rem);
+      font-weight: 400;
+      line-height: 1.15;
+      color: var(--on-primary);
+      letter-spacing: -0.01em;
+    }
+
+    .title-band h1 em {
+      font-style: italic;
+      color: color-mix(in srgb, var(--outline) 85%, var(--on-primary));
+    }
+
+    .title-band .lede {
+      font-size: 0.92rem;
+      color: color-mix(in srgb, var(--on-primary) 80%, var(--primary));
+      margin-top: var(--space-xs);
+    }
+
+    /* Top Nav Utility Controls */
+    .title-controls {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      flex-wrap: wrap;
+    }
+
+    .btn-charter {
+      background: transparent;
+      color: var(--on-primary);
+      border: 1px solid var(--outline);
+      border-radius: var(--rounded);
+      padding: 0.45rem 0.85rem;
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      transition: background-color var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out);
+    }
+
+    .btn-charter:hover {
+      background: var(--outline);
+      color: var(--primary);
+    }
+
+    .btn-charter.active {
+      background: var(--outline);
+      color: var(--primary);
+    }
+
+    /* Spread Layout Container - The Open Book Experience */
+    .book-desk {
+      flex: 1;
+      padding: var(--space-md) var(--space-lg) var(--space-xl);
+      max-width: 1720px;
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+
+    /* Page Navigation Tabs for Mobile / Compact Screens */
+    .spread-switcher {
+      display: none;
+      gap: var(--space-xs);
+      background: var(--surface-container-high);
+      padding: var(--space-xs);
+      border-radius: var(--rounded);
+      border: var(--hairline);
+    }
+
+    .spread-switch-btn {
+      flex: 1;
+      padding: var(--space-sm) var(--space-md);
+      background: transparent;
+      border: none;
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      color: var(--on-surface-variant);
+      border-radius: var(--rounded);
+      transition: all var(--dur-short) var(--ease-out);
+    }
+
+    .spread-switch-btn.active {
+      background: var(--surface-container-low);
+      color: var(--primary);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+
+    /* Two-Page Spread Grid */
+    .book-spread {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+      gap: var(--space-lg);
+      background: var(--surface-container-low);
+      border: var(--hairline);
+      box-shadow: 0 12px 36px rgba(20, 33, 61, 0.08), 0 2px 8px rgba(20, 33, 61, 0.04);
+      position: relative;
+      border-radius: var(--rounded);
+    }
+
+    /* Center Book Binding Spine & Shadows */
+    .book-spread::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      width: 2px;
+      background: linear-gradient(to right, rgba(0,0,0,0.15), rgba(0,0,0,0.02) 40%, rgba(0,0,0,0.15));
+      box-shadow: inset 1px 0 2px rgba(0,0,0,0.2), inset -1px 0 2px rgba(0,0,0,0.2);
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    /* Left Page: Narrative & Pedagogical Cognition */
+    .page-left {
+      padding: var(--space-xl) var(--space-xl) var(--space-2xl);
+      background: #fffefb;
+      overflow-y: auto;
+      max-height: calc(100vh - 120px);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xl);
+      position: relative;
+    }
+
+    /* Right Page: 3D WebGL Engine & Controller Panel */
+    .page-right {
+      padding: var(--space-xl) var(--space-xl) var(--space-2xl);
+      background: var(--surface-container-low);
+      overflow-y: auto;
+      max-height: calc(100vh - 120px);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xl);
+      border-left: var(--hairline);
+    }
+
+    /* Section Headers - Charter Defining Treatment #5 */
+    .section-head {
+      border-top: var(--brass-rule);
+      padding-top: var(--space-sm);
+      border-bottom: var(--hairline);
+      padding-bottom: var(--space-xs);
+      margin-bottom: var(--space-md);
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+    }
+
+    .section-head h2 {
+      font-family: var(--font-headline);
+      font-weight: 400;
+      font-size: 1.35rem;
+      color: var(--primary);
+      letter-spacing: -0.01em;
+    }
+
+    .section-head .section-meta {
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--tertiary);
+    }
+
+    /* Figure Cards - Charter Defining Treatment #3 */
+    .figure-card {
+      background: var(--surface-container-low);
+      border-top: var(--brass-rule);
+      box-shadow: var(--leaf-underline);
+      border-radius: var(--rounded);
+      padding: var(--space-md) var(--space-lg);
+      border-left: var(--hairline);
+      border-right: var(--hairline);
+      border-bottom: var(--hairline);
+      position: relative;
+    }
+
+    .figure-label {
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface-variant);
+      margin-bottom: var(--space-xs);
+    }
+
+    .figure-value {
+      font-family: var(--font-headline);
+      font-weight: 400;
+      font-size: 1.85rem;
+      line-height: 1.1;
+      font-variant-numeric: tabular-nums lining-nums;
+      color: var(--on-surface);
+    }
+
+    .figure-delta {
+      font-size: 0.8rem;
+      color: var(--tertiary);
+      font-weight: 600;
+      margin-top: var(--space-xs);
+      display: flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+
+    .figure-delta.positive {
+      color: var(--secondary);
+    }
+
+    .figure-delta.alert {
+      color: var(--error);
+    }
+
+    /* Context Callout Box */
+    .case-brief {
+      background: var(--surface-container);
+      border-left: 3px solid var(--primary);
+      padding: var(--space-md);
+      font-size: 0.92rem;
+      color: var(--on-surface);
+      margin-bottom: var(--space-md);
+    }
+
+    .case-brief p {
+      margin-bottom: var(--space-xs);
+    }
+
+    .case-brief p:last-child {
+      margin-bottom: 0;
+    }
+
+    .case-brief strong {
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    /* Predict then Reveal Flap */
+    .predict-card {
+      background: #fff;
+      border: 1px solid var(--outline-variant);
+      border-top: var(--brass-rule);
+      padding: var(--space-md);
+      border-radius: var(--rounded);
+      margin-bottom: var(--space-lg);
+    }
+
+    .predict-badge {
+      display: inline-block;
+      font-family: var(--font-label);
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 0.15rem 0.45rem;
+      border: 1px solid var(--outline);
+      color: var(--tertiary);
+      margin-bottom: var(--space-sm);
+    }
+
+    .predict-question {
+      font-family: var(--font-headline);
+      font-size: 1.05rem;
+      color: var(--on-surface);
+      margin-bottom: var(--space-md);
+      line-height: 1.4;
+    }
+
+    .predict-options {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      margin-bottom: var(--space-md);
+    }
+
+    .predict-btn {
+      text-align: left;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--surface-container-low);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: all var(--dur-short) var(--ease-out);
+      color: var(--on-surface);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .predict-btn:hover {
+      background: var(--surface-container);
+      border-color: var(--outline);
+    }
+
+    .predict-btn.selected {
+      background: var(--primary-container);
+      border-color: var(--primary);
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    .reveal-flap {
+      display: none;
+      background: #faf7ef;
+      border-top: 1px dashed var(--outline);
+      padding: var(--space-md);
+      margin-top: var(--space-sm);
+      animation: fadeIn var(--dur-short) var(--ease-out);
+    }
+
+    .reveal-flap.open {
+      display: block;
+    }
+
+    .reveal-title {
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--primary);
+      margin-bottom: var(--space-xs);
+    }
+
+    .reveal-proof {
+      font-size: 0.9rem;
+      color: var(--on-surface-variant);
+      line-height: 1.5;
+    }
+
+    .reveal-proof em {
+      font-family: var(--font-headline);
+      font-style: italic;
+      color: var(--tertiary);
+    }
+
+    /* 9-Step Planning Decomposition Accordion / Grid */
+    .steps-accordion {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .step-item {
+      border: var(--hairline);
+      background: var(--surface-container-low);
+      border-radius: var(--rounded);
+      transition: border-color var(--dur-short) var(--ease-out);
+    }
+
+    .step-item.active {
+      border-color: var(--outline);
+      box-shadow: 0 2px 8px rgba(180, 141, 87, 0.12);
+    }
+
+    .step-header {
+      padding: var(--space-sm) var(--space-md);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      user-select: none;
+      background: var(--surface-container-low);
+    }
+
+    .step-item.active .step-header {
+      background: var(--surface-container);
+      border-bottom: var(--hairline);
+    }
+
+    .step-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    .step-num-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      background: var(--primary);
+      color: var(--on-primary);
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      font-weight: 700;
+      border-radius: var(--rounded);
+    }
+
+    .step-name {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--primary);
+    }
+
+    .step-tag {
+      font-family: var(--font-label);
+      font-size: 0.7rem;
+      color: var(--tertiary);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .step-content {
+      display: none;
+      padding: var(--space-md);
+      font-size: 0.88rem;
+      color: var(--on-surface-variant);
+      line-height: 1.55;
+    }
+
+    .step-item.active .step-content {
+      display: block;
+    }
+
+    .step-content p {
+      margin-bottom: var(--space-xs);
+    }
+
+    .step-content ul {
+      margin-left: var(--space-lg);
+      margin-bottom: var(--space-xs);
+    }
+
+    /* Evidence-Planning Worksheet Table */
+    .table-container {
+      overflow-x: auto;
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      margin-top: var(--space-sm);
+    }
+
+    .worksheet-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+      text-align: left;
+    }
+
+    .worksheet-table th {
+      background: var(--surface-container-high);
+      font-family: var(--font-label);
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface);
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--brass-rule);
+    }
+
+    .worksheet-table td {
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--hairline);
+      color: var(--on-surface);
+    }
+
+    .worksheet-table tr:hover td {
+      background: rgba(227, 230, 238, 0.4);
+    }
+
+    .status-badge {
+      display: inline-block;
+      padding: 0.15rem 0.45rem;
+      font-family: var(--font-label);
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      border-radius: var(--rounded);
+    }
+
+    .status-badge.low {
+      background: #e6f4ea;
+      color: var(--secondary);
+      border: 1px solid #b7e1cd;
+    }
+
+    .status-badge.medium {
+      background: #fef7e0;
+      color: var(--tertiary);
+      border: 1px solid #fce8b2;
+    }
+
+    .status-badge.high {
+      background: #fce8e6;
+      color: var(--error);
+      border: 1px solid #fad2cf;
+    }
+
+    /* RIGHT PAGE STYLING: 3D WEBGL & PARAMETER LAB */
+    .viewport3d-container {
+      width: 100%;
+      height: 380px;
+      min-height: 380px;
+      background: #111827;
+      border: var(--brass-rule);
+      border-radius: var(--rounded);
+      position: relative;
+      overflow: hidden;
+      box-shadow: inset 0 2px 10px rgba(0,0,0,0.5);
+    }
+
+    #webgl-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Floating 3D Telemetry HUD */
+    .hud-overlay {
+      position: absolute;
+      top: var(--space-sm);
+      left: var(--space-sm);
+      right: var(--space-sm);
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    .hud-badge {
+      background: rgba(20, 33, 61, 0.88);
+      color: #f7f4ec;
+      border: 1px solid var(--outline);
+      border-radius: var(--rounded);
+      padding: 0.35rem 0.65rem;
+      font-family: var(--font-label);
+      font-size: 0.72rem;
+      letter-spacing: 0.05em;
+      backdrop-filter: blur(4px);
+      pointer-events: auto;
+    }
+
+    .hud-badge span {
+      color: #e5c994;
+      font-weight: 600;
+    }
+
+    .hud-controls {
+      display: flex;
+      gap: var(--space-xs);
+      pointer-events: auto;
+    }
+
+    .hud-btn {
+      background: rgba(20, 33, 61, 0.85);
+      border: 1px solid var(--outline);
+      color: #f7f4ec;
+      border-radius: var(--rounded);
+      padding: 0.3rem 0.55rem;
+      font-size: 0.7rem;
+      cursor: pointer;
+      transition: all var(--dur-micro) var(--ease-out);
+    }
+
+    .hud-btn:hover {
+      background: var(--outline);
+      color: var(--primary);
+    }
+
+    .hud-legend {
+      position: absolute;
+      bottom: var(--space-sm);
+      left: var(--space-sm);
+      right: var(--space-sm);
+      display: flex;
+      justify-content: center;
+      gap: var(--space-md);
+      background: rgba(17, 24, 39, 0.82);
+      padding: 0.25rem 0.5rem;
+      border-radius: var(--rounded);
+      border: 1px solid rgba(176, 141, 87, 0.3);
+      font-size: 0.72rem;
+      color: #d1d5db;
+      pointer-events: none;
+    }
+
+    .hud-legend-item {
+      display: flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+
+    .hud-legend-color {
+      width: 10px;
+      height: 10px;
+      border-radius: 1px;
+    }
+
+    /* Method Selector Tabs */
+    .method-nav {
+      display: flex;
+      gap: 1px;
+      background: var(--outline-variant);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      margin-bottom: var(--space-md);
+    }
+
+    .method-tab {
+      flex: 1;
+      padding: var(--space-sm) var(--space-xs);
+      background: var(--surface-container-low);
+      border: none;
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      color: var(--on-surface-variant);
+      transition: all var(--dur-short) var(--ease-out);
+      text-align: center;
+    }
+
+    .method-tab:hover {
+      background: var(--surface-container);
+    }
+
+    .method-tab.active {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+
+    /* Key Figure Grid */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: var(--space-md);
+      margin-bottom: var(--space-md);
+    }
+
+    /* Parameter Sliders Panel */
+    .sliders-panel {
+      background: var(--surface-container-low);
+      border: var(--hairline);
+      border-top: var(--brass-rule);
+      padding: var(--space-md) var(--space-lg);
+      border-radius: var(--rounded);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+
+    .slider-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .slider-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+    }
+
+    .slider-title {
+      font-family: var(--font-label);
+      font-size: 0.78rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--on-surface);
+    }
+
+    .slider-val-readout {
+      font-family: var(--font-headline);
+      font-size: 1.05rem;
+      font-weight: 400;
+      font-variant-numeric: tabular-nums lining-nums;
+      color: var(--primary);
+    }
+
+    .slider-subtext {
+      font-size: 0.75rem;
+      color: var(--on-surface-variant);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      height: 6px;
+      -webkit-appearance: none;
+      background: var(--surface-container-high);
+      border-radius: var(--rounded);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: var(--rounded);
+      background: var(--primary);
+      border: 2px solid var(--outline);
+      cursor: pointer;
+      transition: transform var(--dur-micro) var(--ease-out);
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+      background: #1f325c;
+    }
+
+    /* Math Formula Breakdown Card */
+    .formula-breakdown {
+      background: var(--surface-container);
+      border-left: 3px solid var(--outline);
+      padding: var(--space-md);
+      border-radius: var(--rounded);
+      font-size: 0.86rem;
+      line-height: 1.6;
+    }
+
+    .formula-math-display {
+      background: var(--surface-container-low);
+      border: var(--hairline);
+      padding: var(--space-sm) var(--space-md);
+      font-family: var(--font-headline);
+      font-size: 1.05rem;
+      color: var(--primary);
+      margin: var(--space-xs) 0;
+      text-align: center;
+      letter-spacing: 0.02em;
+    }
+
+    /* Method Comparison Matrix */
+    .comparison-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: var(--space-sm);
+      margin-top: var(--space-xs);
+    }
+
+    .comparison-col {
+      background: var(--surface-container-low);
+      border: var(--hairline);
+      padding: var(--space-sm);
+      border-radius: var(--rounded);
+      text-align: center;
+    }
+
+    .comparison-col.active-method {
+      border: 2px solid var(--outline);
+      background: #faf6ed;
+    }
+
+    .comparison-label {
+      font-family: var(--font-label);
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+    }
+
+    .comparison-value {
+      font-family: var(--font-headline);
+      font-size: 1.25rem;
+      color: var(--primary);
+      margin: var(--space-xs) 0;
+    }
+
+    .comparison-sub {
+      font-size: 0.72rem;
+      color: var(--tertiary);
+    }
+
+    /* Footer Credits & Verification */
+    .charter-footer {
+      background: var(--surface-container-high);
+      border-top: var(--hairline);
+      padding: var(--space-md) var(--space-xl);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.78rem;
+      color: var(--on-surface-variant);
+    }
+
+    .footer-source {
+      font-style: italic;
+    }
+
+    /* Teacher Mode Modal Overlay */
+    .teacher-banner {
+      display: none;
+      background: #fff3cd;
+      border-bottom: 2px solid #ffeeba;
+      color: #856404;
+      padding: var(--space-sm) var(--space-xl);
+      font-size: 0.85rem;
+      font-weight: 600;
+      text-align: center;
+    }
+
+    .teacher-banner.visible {
+      display: block;
+    }
+
+    /* Animations */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Responsive Adaptations */
+    @media (max-width: 1024px) {
+      .book-spread {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .book-spread::after {
+        display: none;
+      }
+      .spread-switcher {
+        display: flex;
+      }
+      .page-left, .page-right {
+        max-height: none;
+      }
+      .page-left.hidden-tab, .page-right.hidden-tab {
+        display: none;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .title-band {
+        padding: var(--space-md);
+      }
+      .book-desk {
+        padding: var(--space-sm);
+      }
+      .page-left, .page-right {
+        padding: var(--space-md);
+      }
+      .metrics-grid {
+        grid-template-columns: 1fr;
+      }
+      .comparison-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-viewport" id="appViewport">
+    <!-- Teacher Mode Notice Banner -->
+    <div class="teacher-banner" id="teacherBanner">
+      LECTURE / INSTRUCTOR MODE ACTIVE: High-contrast pedagogical annotations displayed. Use numerical sliders to demonstrate elasticity of sample size $n$ to ARIA and TM variations.
+    </div>
+
+    <!-- Title Band (Charter Standard) -->
+    <header class="title-band">
+      <div class="title-brand-area">
+        <div class="title-kicker">
+          <span>The Living Book 3D Series</span>
+          <span>•</span>
+          <span>Arens Auditing & Assurance, 18th Edition</span>
+        </div>
+        <h1>Phase I: Audit Sampling Planning & <em>Parameter Engine</em></h1>
+        <p class="lede">
+          Chapter 17: Tests of Details of Balances. Multi-layered configuration architecture, cognitive risk modeling, and real-time 3D mathematical simulation.
+        </p>
+      </div>
+
+      <div class="title-controls">
+        <button class="btn-charter" id="audioToggleBtn" onclick="toggleAudio()" title="Toggle paper and click sound synthesizer">
+          Sound: <span id="audioStatusText">ON</span>
+        </button>
+        <button class="btn-charter" id="teacherModeBtn" onclick="toggleTeacherMode()" title="Toggle classroom presentation mode">
+          Instructor Mode
+        </button>
+        <button class="btn-charter" id="resetDefaultsBtn" onclick="resetToHillsburgCase()" title="Reset parameters to Hillsburg Hardware reference case">
+          Hillsburg Defaults
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Desk Layout with Two-Page Spread -->
+    <main class="book-desk">
+      <!-- Responsive Page Switcher (Shown on narrow screens) -->
+      <div class="spread-switcher" role="tablist">
+        <button class="spread-switch-btn active" id="tabLeftBtn" onclick="switchSpreadTab('left')" role="tab">
+          Left Page: Narrative & Cognition
+        </button>
+        <button class="spread-switch-btn" id="tabRightBtn" onclick="switchSpreadTab('right')" role="tab">
+          Right Page: 3D Engine & Parameter Lab
+        </button>
+      </div>
+
+      <!-- The Two-Page Spread -->
+      <div class="book-spread" id="spreadContainer">
+
+        <!-- ============================================== -->
+        <!-- LEFT PAGE: NARRATIVE & COGNITION               -->
+        <!-- ============================================== -->
+        <section class="page-left" id="pageLeft">
+          
+          <!-- Case Study Context -->
+          <div>
+            <div class="section-head">
+              <h2>Audit Case Dilemma: Accounts Receivable</h2>
+              <span class="section-meta">Field Reference Dossier</span>
+            </div>
+            <div class="case-brief">
+              <p>
+                <strong>Audit Client Context:</strong> Hillsburg Hardware Co. & Pinnacle Manufacturing carry recorded Accounts Receivable of <strong>$5,200,000</strong> across 1,420 customer accounts.
+              </p>
+              <p>
+                As senior audit in-charge, you must architect the <em>Phase I Planning Engine</em> before physical confirmation requests are printed and dispatched. The senior audit partner has set Acceptable Audit Risk (AAR) at 5% and preliminary planning materiality for receivables at $150,000.
+              </p>
+              <p>
+                <em>Core Dilemma:</em> Can audit sampling be avoided through 100% examination or Audit Data Analytics (ADA)? Which accounts belong to 100% examination, and how will internal control strength (Control Risk) dictate the volume of substantive evidence?
+              </p>
+            </div>
+          </div>
+
+          <!-- Component: Predict then Reveal (Cognitive Flaps) -->
+          <div>
+            <div class="section-head">
+              <h2>Predict then Reveal (Tebak lalu Buktikan)</h2>
+              <span class="section-meta">Cognitive Experiment</span>
+            </div>
+
+            <!-- Flap 1 -->
+            <div class="predict-card">
+              <span class="predict-badge">Scenario Flap 1 • Materiality Elasticity</span>
+              <div class="predict-question">
+                "If the audit partner lowers Tolerable Misstatement (TM) from $150,000 to $50,000 while maintaining ARIA at 10%, what will happen to the required sample size $n$?"
+              </div>
+              <div class="predict-options">
+                <button class="predict-btn" onclick="selectPrediction(1, 'A', false)">
+                  <span>A. Sample size decreases by two-thirds (less error tolerated)</span>
+                  <span id="predCheck-1-A"></span>
+                </button>
+                <button class="predict-btn" onclick="selectPrediction(1, 'B', true)">
+                  <span>B. Sample size triples inversely (higher precision required)</span>
+                  <span id="predCheck-1-B"></span>
+                </button>
+                <button class="predict-btn" onclick="selectPrediction(1, 'C', false)">
+                  <span>C. Sample size remains unchanged because population value is fixed</span>
+                  <span id="predCheck-1-C"></span>
+                </button>
+              </div>
+              <div class="reveal-flap" id="revealFlap1">
+                <div class="reveal-title">Mathematical Proof & Arens Chapter 17 Rationale:</div>
+                <div class="reveal-proof">
+                  <strong>Correct Answer: B.</strong> In both Nonstatistical and MUS sampling formulas ($n = \frac{\text{Population} \times CF}{TM}$), <em>Tolerable Misstatement</em> sits in the denominator. When auditor tolerance is reduced by a factor of 3 ($150\text{k} \to 50\text{k}$), sample size $n$ expands threefold from 80 items to 240 items. A narrower tolerance demands greater audit precision!
+                </div>
+              </div>
+            </div>
+
+            <!-- Flap 2 -->
+            <div class="predict-card">
+              <span class="predict-badge">Scenario Flap 2 • Internal Control Linkage</span>
+              <div class="predict-question">
+                "If Tests of Controls (TOC) reveal exceptionally strong cash receipts and sales controls (low Control Risk), how does this affect ARIA and sampling workload?"
+              </div>
+              <div class="predict-options">
+                <button class="predict-btn" onclick="selectPrediction(2, 'A', true)">
+                  <span>A. ARIA can be increased (e.g., 5% to 37%), dropping Confidence Factor and sample size</span>
+                  <span id="predCheck-2-A"></span>
+                </button>
+                <button class="predict-btn" onclick="selectPrediction(2, 'B', false)">
+                  <span>B. ARIA must be reduced to 1% to corroborate management claims</span>
+                  <span id="predCheck-2-B"></span>
+                </button>
+                <button class="predict-btn" onclick="selectPrediction(2, 'C', false)">
+                  <span>C. Control risk assessment has zero impact on substantive test of details</span>
+                  <span id="predCheck-2-C"></span>
+                </button>
+              </div>
+              <div class="reveal-flap" id="revealFlap2">
+                <div class="reveal-title">Audit Risk Model Integration:</div>
+                <div class="reveal-proof">
+                  <strong>Correct Answer: A.</strong> Per the Audit Risk Model ($\text{PDR} = \frac{\text{AAR}}{\text{IR} \times \text{CR}}$), when internal controls are effective, Control Risk is low. The auditor can accept a higher risk of incorrect acceptance (ARIA $\approx 37\%$), allowing the AICPA Confidence Factor to drop from 3 to 1. This reduces substantive sample size by approximately 66%!
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Systematic Decomposition: 9 Planning Modules -->
+          <div>
+            <div class="section-head">
+              <h2>Phase I: 9-Step Planning Decomposition</h2>
+              <span class="section-meta">Arens Systematic Architecture</span>
+            </div>
+
+            <div class="steps-accordion" id="stepsAccordion">
+              
+              <!-- Step 1 -->
+              <div class="step-item active" id="stepItem1">
+                <div class="step-header" onclick="toggleStep(1)">
+                  <div class="step-title-wrap">
+                    <span class="step-num-badge">1</span>
+                    <span class="step-name">State the Objectives of the Audit Test</span>
+                  </div>
+                  <span class="step-tag">Scope & Verification</span>
+                </div>
+                <div class="step-content">
+                  <p>Unlike tests of controls in Chapter 15 which measure deviation rates, the objective in Phase I of balance testing is to verify whether the recorded dollar balance of Accounts Receivable is fairly stated without material misstatement.</p>
+                  <p>The substantive sampling plan must satisfy the <strong>9 Balance-Related Audit Objectives</strong>: Detail tie-in, Existence, Completeness, Accuracy, Classification, Cutoff, Realizable Value, Rights, and Presentation.</p>
+                </div>
+              </div>
+
+              <!-- Step 2 -->
+              <div class="step-item" id="stepItem2">
+                <div class="step-header" onclick="toggleStep(2)">
+                  <div class="step-title-wrap">
+                    <span class="step-num-badge">2</span>
+                    <span class="step-name">Decide Whether Audit Sampling Applies</span>
+                  </div>
+                  <span class="step-tag">Applicability Gateway</span>
+                </div>
+                <div class="step-content">
+                  <p>The audit engine bifurcates the population:</p>
+                  <ul>
+                    <li><strong>100% Audit Examination:</strong> Individually material accounts that exceed Tolerable Misstatement ($TM$) or have extraordinary fraud/dispute risk are segregated and audited 100%.</li>
+                    <li><strong>Audit Data Analytics (ADA):</strong> Full electronic population verification via computerized ledger scripts.</li>
+                    <li><strong>Audit Sampling Pool:</strong> Representative sampling applied to the remaining balance.</li>
+                  </ul>
+                </div>
+              </div>
+
+              <!-- Step 3 -->
+              <div class="step-item" id="stepItem3">
+                <div class="step-header" onclick="toggleStep(3)">
+                  <div class="step-title-wrap">
+                    <span class="step-num-badge">3</span>
+                    <span class="step-name">Define a Misstatement</span>
+                  </div>
+                  <span class="step-tag">Validation Filter</span>
+                </div>
+                <div class="step-content">
+                  <p>A monetary misstatement exists when the recorded balance differs from the audited balance established by confirmation or alternative inspection procedures.</p>
+                  <p><strong>Crucial Exclusion:</strong> <em>Timing differences</em> (such as customer payments mailed before year-end but cleared by the client after year-end, or FOB shipping point goods in transit) are not client misstatements and must be filtered out.</p>
+                </div>
+              </div>
+
+              <!-- Step 4 -->
+              <div class="step-item" id="stepItem4">
+                <div class="step-header" onclick="toggleStep(4)">
+                  <div class="step-title-wrap">
+                    <span class="step-num-badge">4</span>
+                    <span class="step-name">Define the Population & Stratification Engine</span>
+                  </div>
+                  <span class="step-tag">Completeness & Strata</span>
+                </div>
+                <div class="step-content">
+                  <p>Auditors must establish <em>Detail Tie-In</em>: the aged trial balance total must match the general ledger control account before sampling begins.</p>
+                  <p><strong>3-Strata Partitioning:</strong></p>
+                  <ul>
+                    <li><em>Strata 1:</em> Accounts &gt; $150,000 (100% examined).</li>
+                    <li><em>Strata 2:</em> Accounts $25,000 – $150,000 (heavily weighted sample).</li>
+                    <li><em>Strata 3:</em> Accounts &lt; $25,000 (random representative sample).</li>
+                  </ul>
+                </div>
+              </div>
+
+              <!-- Step 5 -->
+              <div class="step-item" id="stepItem5">
+                <div class="step-header" onclick="toggleStep(5)">
+                  <div class="step-title-wrap">
+                    <span class="step-num-badge">5</span>
+                    <span class="step-name">Define the Sampling Unit</span>
+                  </div>
+                  <span class="step-tag">Physical vs Monetary</span>
+                </div>
+                <div class="step-content">
+                  <p><strong>Nonstatistical & Variables Sampling:</strong> Uses physical units — customer account balances, specific sales invoice numbers, or inventory line items.</p>
+                  <p><strong>Monetary Unit Sampling (MUS):</strong> Defines each individual dollar ($1) in the recorded population as a distinct sampling unit. High-balance invoices naturally carry more individual dollar units and higher selection odds.</p>
+                </div>
+              </div>
+
+              <!-- Step 6 -->
+              <div class="step-item" id="stepItem6">
+                <div class="step-header" onclick="toggleStep(6)">
+                  <div class="step-title-wrap">
+                    <span class="step-num-badge">6</span>
+                    <span class="step-name">Specify Tolerable Misstatement (TM)</span>
+                  </div>
+                  <span class="step-tag">Materiality Allocation</span>
+                </div>
+                <div class="step-content">
+                  <p>Tolerable Misstatement is the allocation of <em>Performance Materiality</em> to the specific account balance being audited.</p>
+                  <p><strong>Inverse Sensitivity:</strong> As TM decreases, the auditor demands tighter precision, causing the required sample size $n$ to expand significantly.</p>
+                </div>
+              </div>
+
+              <!-- Step 7 -->
+              <div class="step-item" id="stepItem7">
+                <div class="step-header" onclick="toggleStep(7)">
+                  <div class="step-title-wrap">
+                    <span class="step-num-badge">7</span>
+                    <span class="step-name">Specify Acceptable Risk of Incorrect Acceptance (ARIA)</span>
+                  </div>
+                  <span class="step-tag">Audit Risk Model</span>
+                </div>
+                <div class="step-content">
+                  <p>ARIA is the risk that the sample indicates the recorded balance is fairly stated when it is in fact materially misstated.</p>
+                  <p><strong>Integration Formula:</strong> $\text{ARIA} = f(\text{AAR}, \text{IR}, \text{CR}, \text{STOT}, \text{SAP})$. Lower ARIA means higher required audit confidence and a larger sample.</p>
+                </div>
+              </div>
+
+              <!-- Step 8 -->
+              <div class="step-item" id="stepItem8">
+                <div class="step-header" onclick="toggleStep(8)">
+                  <div class="step-title-wrap">
+                    <span class="step-num-badge">8</span>
+                    <span class="step-name">Estimate Misstatements in Population (EPER)</span>
+                  </div>
+                  <span class="step-tag">Prior Experience & Risk</span>
+                </div>
+                <div class="step-content">
+                  <p>Auditor estimates expected misstatements using prior year audit workpapers, preliminary analytical reviews, and Phase II transaction tests.</p>
+                  <p>The gap $(\text{TM} - \text{EPER})$ defines the precision cushion. When expected misstatement approaches TM, the sample size spikes exponentially.</p>
+                </div>
+              </div>
+
+              <!-- Step 9 -->
+              <div class="step-item" id="stepItem9">
+                <div class="step-header" onclick="toggleStep(9)">
+                  <div class="step-title-wrap">
+                    <span class="step-num-badge">9</span>
+                    <span class="step-name">Determine Initial Sample Size Engine</span>
+                  </div>
+                  <span class="step-tag">Mathematical Execution</span>
+                </div>
+                <div class="step-content">
+                  <p>The engine executes one of three formal algorithms depending on auditor methodology:</p>
+                  <ul>
+                    <li><strong>AICPA Nonstatistical:</strong> $n = (\text{Recorded Pop} / \text{TM}) \times \text{Confidence Factor}$</li>
+                    <li><strong>MUS / PPS:</strong> $n = \text{Confidence Factor} / (\text{TM} / \text{Pop})$ and $\text{SI} = \text{Pop} / n$</li>
+                    <li><strong>Variables (Difference Estimation):</strong> $n = [(\text{SD} \times (Z_{\text{ARIA}} + Z_{\text{ARIR}}) \times N) / (\text{TM} - \hat{E})]^2$</li>
+                  </ul>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- Evidence-Planning Worksheet Matrix -->
+          <div>
+            <div class="section-head">
+              <h2>Evidence-Planning Matrix (Arens Table 17-1)</h2>
+              <span class="section-meta">9 Balance-Related Objectives</span>
+            </div>
+            <p style="font-size: 0.85rem; color: var(--on-surface-variant); margin-bottom: var(--space-xs);">
+              Interactive linkage: changing the ARIA slider and Control Risk on the right pane dynamically shifts the Planned Detection Risk (PDR) and Planned Evidence level below.
+            </p>
+            <div class="table-container">
+              <table class="worksheet-table" id="worksheetTable">
+                <thead>
+                  <tr>
+                    <th>Balance-Related Objective</th>
+                    <th>Inherent Risk</th>
+                    <th>Control Risk</th>
+                    <th>Substantive Trans. (STOT)</th>
+                    <th>Planned Detection Risk (PDR)</th>
+                    <th>Planned Evidence (TDB)</th>
+                  </tr>
+                </thead>
+                <tbody id="worksheetBody">
+                  <!-- Populated via JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+        </section>
+
+
+        <!-- ============================================== -->
+        <!-- RIGHT PAGE: 3D WEBGL ENGINE & PARAMETER LAB     -->
+        <!-- ============================================== -->
+        <section class="page-right" id="pageRight">
+
+          <!-- 3D Scene Viewport -->
+          <div>
+            <div class="section-head">
+              <h2>3D Spatial Engine & Architectural Gateway</h2>
+              <span class="section-meta">Interactive WebGL Viewport</span>
+            </div>
+
+            <div class="viewport3d-container" id="viewportContainer">
+              <!-- WebGL Canvas -->
+              <canvas id="webgl-canvas"></canvas>
+
+              <!-- Floating HUD -->
+              <div class="hud-overlay">
+                <div class="hud-badge">
+                  Active View: <span id="hudActiveViewText">3D Stratified Population</span>
+                </div>
+                <div class="hud-controls">
+                  <button class="hud-btn" onclick="setCameraView('perspective')" title="Reset 3D isometric angle">Isometric</button>
+                  <button class="hud-btn" onclick="setCameraView('top')" title="Top-down architectural layout">Top View</button>
+                  <button class="hud-btn" onclick="setCameraView('cylinder')" title="Focus on evidence hydraulic cylinder">Focus Piston</button>
+                </div>
+              </div>
+
+              <!-- Viewport Legend -->
+              <div class="hud-legend">
+                <div class="hud-legend-item">
+                  <div class="hud-legend-color" style="background: #b08d57;"></div>
+                  <span>Strata 1: 100% Audit (&gt;TM)</span>
+                </div>
+                <div class="hud-legend-item">
+                  <div class="hud-legend-color" style="background: #14213d; border: 1px solid #d9cfb8;"></div>
+                  <span>Strata 2: High Weight</span>
+                </div>
+                <div class="hud-legend-item">
+                  <div class="hud-legend-color" style="background: #2d5a4a;"></div>
+                  <span>Strata 3: Random Sample</span>
+                </div>
+                <div class="hud-legend-item">
+                  <div class="hud-legend-color" style="background: #e63946;"></div>
+                  <span>Hydraulic Evidence Cylinder ($n$)</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Method Selector Tabs -->
+          <div>
+            <div class="method-nav">
+              <button class="method-tab active" id="tabMethodNonstat" onclick="setSamplingMethod('nonstat')">
+                Nonstatistical (AICPA)
+              </button>
+              <button class="method-tab" id="tabMethodMus" onclick="setSamplingMethod('mus')">
+                Monetary Unit (MUS / PPS)
+              </button>
+              <button class="method-tab" id="tabMethodVar" onclick="setSamplingMethod('variables')">
+                Variables (Difference)
+              </button>
+            </div>
+
+            <!-- Key Figure Summary Statement Cards -->
+            <div class="metrics-grid">
+              <div class="figure-card">
+                <div class="figure-label">Calculated Sample Size ($n$)</div>
+                <div class="figure-value" id="valSampleSize">80</div>
+                <div class="figure-delta" id="valSampleSizeDelta">Sample units from pool</div>
+              </div>
+
+              <div class="figure-card">
+                <div class="figure-label">Sampling Interval ($SI$)</div>
+                <div class="figure-value" id="valSamplingInterval">$65,000</div>
+                <div class="figure-delta positive" id="valIntervalDelta">Monetary distance per hit</div>
+              </div>
+
+              <div class="figure-card">
+                <div class="figure-label">Confidence Factor ($CF$)</div>
+                <div class="figure-value" id="valConfidenceFactor">2.30</div>
+                <div class="figure-delta" id="valFactorDelta">Poisson risk factor for ARIA</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Parameter Sliders -->
+          <div class="sliders-panel">
+            <div class="section-head" style="margin-bottom: var(--space-xs); border-top: none; padding-top: 0;">
+              <h2>Sampling Parameter Controller</h2>
+              <span class="section-meta">Dynamic Input Engine</span>
+            </div>
+
+            <!-- Slider 1: Recorded Population -->
+            <div class="slider-group">
+              <div class="slider-header">
+                <label for="sliderPop" class="slider-title">1. Recorded Population Value ($N$)</label>
+                <span class="slider-val-readout" id="readoutPop">$5,200,000</span>
+              </div>
+              <input type="range" id="sliderPop" min="1000000" max="20000000" step="100000" value="5200000" oninput="onParameterChange()">
+              <div class="slider-subtext">Total aged trial balance tie-in value before 100% audit exclusions</div>
+            </div>
+
+            <!-- Slider 2: Tolerable Misstatement -->
+            <div class="slider-group">
+              <div class="slider-header">
+                <label for="sliderTM" class="slider-title">2. Tolerable Misstatement ($TM$)</label>
+                <span class="slider-val-readout" id="readoutTM">$150,000</span>
+              </div>
+              <input type="range" id="sliderTM" min="20000" max="500000" step="5000" value="150000" oninput="onParameterChange()">
+              <div class="slider-subtext">Materiality threshold allocated to Accounts Receivable (Inverse sensitivity to $n$)</div>
+            </div>
+
+            <!-- Slider 3: ARIA -->
+            <div class="slider-group">
+              <div class="slider-header">
+                <label for="sliderARIA" class="slider-title">3. Acceptable Risk of Incorrect Acceptance (ARIA)</label>
+                <span class="slider-val-readout" id="readoutARIA">10%</span>
+              </div>
+              <input type="range" id="sliderARIA" min="5" max="50" step="1" value="10" oninput="onParameterChange()">
+              <div class="slider-subtext">Risk willing to accept that sample reports no material error when error exists</div>
+            </div>
+
+            <!-- Slider 4: Expected Misstatement -->
+            <div class="slider-group">
+              <div class="slider-header">
+                <label for="sliderEPER" class="slider-title">4. Expected Misstatement ($EPER$ / $\hat{E}$)</label>
+                <span class="slider-val-readout" id="readoutEPER">$25,000</span>
+              </div>
+              <input type="range" id="sliderEPER" min="0" max="140000" step="2500" value="25000" oninput="onParameterChange()">
+              <div class="slider-subtext">Preliminary estimate of misstatement in population based on prior audit history</div>
+            </div>
+          </div>
+
+          <!-- Formula Breakdown Card -->
+          <div class="formula-breakdown" id="formulaCard">
+            <div style="font-family: var(--font-label); font-size: 0.75rem; font-weight: 700; text-transform: uppercase; color: var(--primary);">
+              Live Algorithmic Substitution
+            </div>
+            <div class="formula-math-display" id="formulaMathDisplay">
+              n = (Population / TM) × Confidence Factor
+            </div>
+            <div id="formulaStepsText" style="font-size: 0.82rem; color: var(--on-surface-variant);">
+              Substituting parameters: n = ($5,200,000 / $150,000) × 2.30 = 79.7 → 80 items.
+            </div>
+          </div>
+
+          <!-- Method Cross-Comparison Grid -->
+          <div>
+            <div class="section-head" style="margin-bottom: var(--space-xs);">
+              <h2>Methodology Comparison Matrix</h2>
+              <span class="section-meta">Simultaneous Solution</span>
+            </div>
+            <div class="comparison-grid">
+              <div class="comparison-col active-method" id="compColNonstat">
+                <div class="comparison-label">Nonstatistical</div>
+                <div class="comparison-value" id="compValNonstat">80</div>
+                <div class="comparison-sub">AICPA Rule-of-Thumb</div>
+              </div>
+
+              <div class="comparison-col" id="compColMus">
+                <div class="comparison-label">Monetary Unit (MUS)</div>
+                <div class="comparison-value" id="compValMus">80</div>
+                <div class="comparison-sub">SI: $65,000</div>
+              </div>
+
+              <div class="comparison-col" id="compColVar">
+                <div class="comparison-label">Variables Sampling</div>
+                <div class="comparison-value" id="compValVar">72</div>
+                <div class="comparison-sub">Diff. Estimation (SD: $180)</div>
+              </div>
+            </div>
+          </div>
+
+        </section>
+
+      </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="charter-footer">
+      <div>
+        <span>The Living Book 3D • Auditing Education Architecture</span>
+      </div>
+      <div class="footer-source">
+        <span>Reference: Alvin A. Arens et al., Chapter 17 (18th Edition)</span>
+      </div>
+    </footer>
+  </div>
+
+  <api-shim></api-shim>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+
+  <script>
+    /**
+     * The Living Book 3D: Phase 1 Audit Sampling Architecture
+     * Defensive JavaScript implementation conforming to Charter style & Web-Craft
+     */
+
+    // --- State Variables ---
+    let appState = {
+      pop: 5200000,
+      tm: 150000,
+      aria: 10,
+      eper: 25000,
+      method: 'nonstat', // 'nonstat' | 'mus' | 'variables'
+      soundEnabled: true,
+      teacherMode: false,
+      activeStep: 1,
+      activeTab: 'left',
+      predictions: {
+        1: { selected: null, correct: false },
+        2: { selected: null, correct: false }
+      }
+    };
+
+    // --- 9 Balance-Related Objectives Database ---
+    const balanceObjectives = [
+      { name: 'Detail Tie-in', ir: 'Low', cr: 'Low', stot: 'Effective', pdrBase: 'High', evidenceBase: 'Minimal' },
+      { name: 'Existence', ir: 'Medium', cr: 'Medium', stot: 'Effective', pdrBase: 'Medium', evidenceBase: 'Standard' },
+      { name: 'Completeness', ir: 'Low', cr: 'Low', stot: 'Effective', pdrBase: 'High', evidenceBase: 'Minimal' },
+      { name: 'Accuracy', ir: 'High', cr: 'Medium', stot: 'Deficiency', pdrBase: 'Low', evidenceBase: 'Extensive' },
+      { name: 'Classification', ir: 'Low', cr: 'Low', stot: 'Effective', pdrBase: 'High', evidenceBase: 'Minimal' },
+      { name: 'Cutoff', ir: 'Medium', cr: 'Low', stot: 'Effective', pdrBase: 'Medium', evidenceBase: 'Standard' },
+      { name: 'Realizable Value', ir: 'High', cr: 'High', stot: 'Deficiency', pdrBase: 'Low', evidenceBase: 'Extensive' },
+      { name: 'Rights', ir: 'Low', cr: 'Low', stot: 'Effective', pdrBase: 'High', evidenceBase: 'Minimal' },
+      { name: 'Presentation', ir: 'Low', cr: 'Low', stot: 'Effective', pdrBase: 'High', evidenceBase: 'Minimal' }
+    ];
+
+    // --- Audio Synthesizer (Tone-free Web Audio API) ---
+    let audioCtx = null;
+
+    function getAudioContext() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) {
+          audioCtx = new AudioContextClass();
+        }
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      return audioCtx;
+    }
+
+    function playPaperSound() {
+      if (!appState.soundEnabled) return;
+      try {
+        const ctx = getAudioContext();
+        if (!ctx) return;
+        const bufferSize = ctx.sampleRate * 0.08;
+        const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.4));
+        }
+        const noise = ctx.createBufferSource();
+        noise.buffer = buffer;
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(1200, ctx.currentTime);
+        filter.frequency.exponentialRampToValueAtTime(300, ctx.currentTime + 0.08);
+
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.08, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.08);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+        noise.start();
+      } catch (e) {
+        // Audio fallback silent
+      }
+    }
+
+    function playClickSound(freq = 480) {
+      if (!appState.soundEnabled) return;
+      try {
+        const ctx = getAudioContext();
+        if (!ctx) return;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(80, ctx.currentTime + 0.04);
+
+        gain.gain.setValueAtTime(0.06, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.04);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.04);
+      } catch (e) {}
+    }
+
+    function playChimeSound() {
+      if (!appState.soundEnabled) return;
+      try {
+        const ctx = getAudioContext();
+        if (!ctx) return;
+        [523.25, 659.25, 783.99].forEach((f, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(f, ctx.currentTime + idx * 0.06);
+
+          gain.gain.setValueAtTime(0, ctx.currentTime + idx * 0.06);
+          gain.gain.linearRampToValueAtTime(0.07, ctx.currentTime + idx * 0.06 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.06 + 0.35);
+
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + idx * 0.06);
+          osc.stop(ctx.currentTime + idx * 0.06 + 0.35);
+        });
+      } catch (e) {}
+    }
+
+    function toggleAudio() {
+      appState.soundEnabled = !appState.soundEnabled;
+      const el = document.getElementById('audioStatusText');
+      if (el) el.textContent = appState.soundEnabled ? 'ON' : 'OFF';
+      const btn = document.getElementById('audioToggleBtn');
+      if (btn) btn.classList.toggle('active', appState.soundEnabled);
+      if (appState.soundEnabled) playClickSound(640);
+      saveState();
+    }
+
+    function toggleTeacherMode() {
+      appState.teacherMode = !appState.teacherMode;
+      const banner = document.getElementById('teacherBanner');
+      const btn = document.getElementById('teacherModeBtn');
+      if (banner) banner.classList.toggle('visible', appState.teacherMode);
+      if (btn) btn.classList.toggle('active', appState.teacherMode);
+      playClickSound(580);
+      saveState();
+    }
+
+    function resetToHillsburgCase() {
+      appState.pop = 5200000;
+      appState.tm = 150000;
+      appState.aria = 10;
+      appState.eper = 25000;
+      appState.method = 'nonstat';
+
+      const sPop = document.getElementById('sliderPop');
+      const sTM = document.getElementById('sliderTM');
+      const sARIA = document.getElementById('sliderARIA');
+      const sEPER = document.getElementById('sliderEPER');
+
+      if (sPop) sPop.value = '5200000';
+      if (sTM) sTM.value = '150000';
+      if (sARIA) sARIA.value = '10';
+      if (sEPER) sEPER.value = '25000';
+
+      setSamplingMethod('nonstat');
+      playPaperSound();
+      updateCalculations();
+      saveState();
+    }
+
+    // --- Tab Switching for Mobile View ---
+    function switchSpreadTab(tab) {
+      appState.activeTab = tab;
+      const pLeft = document.getElementById('pageLeft');
+      const pRight = document.getElementById('pageRight');
+      const bLeft = document.getElementById('tabLeftBtn');
+      const bRight = document.getElementById('tabRightBtn');
+
+      if (tab === 'left') {
+        if (pLeft) pLeft.classList.remove('hidden-tab');
+        if (pRight) pRight.classList.add('hidden-tab');
+        if (bLeft) bLeft.classList.add('active');
+        if (bRight) bRight.classList.remove('active');
+      } else {
+        if (pLeft) pLeft.classList.add('hidden-tab');
+        if (pRight) pRight.classList.remove('hidden-tab');
+        if (bLeft) bLeft.classList.remove('active');
+        if (bRight) bRight.classList.add('active');
+        // Trigger 3D canvas resize when switching to right tab
+        handleCanvasResize();
+      }
+      playPaperSound();
+    }
+
+    // --- Predict then Reveal Interactions ---
+    function selectPrediction(flapNum, option, isCorrect) {
+      appState.predictions[flapNum] = { selected: option, correct: isCorrect };
+      const prefix = `predCheck-${flapNum}-`;
+      ['A', 'B', 'C'].forEach(opt => {
+        const checkEl = document.getElementById(prefix + opt);
+        const btn = checkEl ? checkEl.closest('.predict-btn') : null;
+        if (btn) {
+          btn.classList.remove('selected');
+        }
+        if (checkEl) checkEl.textContent = '';
+      });
+
+      const chosenCheck = document.getElementById(prefix + option);
+      const chosenBtn = chosenCheck ? chosenCheck.closest('.predict-btn') : null;
+      if (chosenBtn) {
+        chosenBtn.classList.add('selected');
+      }
+      if (chosenCheck) {
+        chosenCheck.textContent = isCorrect ? '✓' : '✗';
+      }
+
+      const flap = document.getElementById(`revealFlap${flapNum}`);
+      if (flap) flap.classList.add('open');
+
+      if (isCorrect) {
+        playChimeSound();
+      } else {
+        playClickSound(320);
+      }
+      saveState();
+    }
+
+    // --- Step Accordion ---
+    function toggleStep(stepNum) {
+      appState.activeStep = stepNum;
+      for (let i = 1; i <= 9; i++) {
+        const item = document.getElementById(`stepItem${i}`);
+        if (item) {
+          item.classList.toggle('active', i === stepNum);
+        }
+      }
+      playPaperSound();
+      // Highlight corresponding 3D stratum or cylinder if relevant
+      if (stepNum === 4 || stepNum === 2) {
+        focus3DObject('strata');
+      } else if (stepNum === 9 || stepNum === 6) {
+        focus3DObject('cylinder');
+      }
+    }
+
+    // --- Sampling Method Selection ---
+    function setSamplingMethod(method) {
+      appState.method = method;
+      const tabNonstat = document.getElementById('tabMethodNonstat');
+      const tabMus = document.getElementById('tabMethodMus');
+      const tabVar = document.getElementById('tabMethodVar');
+
+      if (tabNonstat) tabNonstat.classList.toggle('active', method === 'nonstat');
+      if (tabMus) tabMus.classList.toggle('active', method === 'mus');
+      if (tabVar) tabVar.classList.toggle('active', method === 'variables');
+
+      const colNonstat = document.getElementById('compColNonstat');
+      const colMus = document.getElementById('compColMus');
+      const colVar = document.getElementById('compColVar');
+
+      if (colNonstat) colNonstat.classList.toggle('active-method', method === 'nonstat');
+      if (colMus) colMus.classList.toggle('active-method', method === 'mus');
+      if (colVar) colVar.classList.toggle('active-method', method === 'variables');
+
+      playClickSound(520);
+      updateCalculations();
+      saveState();
+    }
+
+    // --- Mathematical Calculation Engine ---
+    function getConfidenceFactor(ariaPercent) {
+      // AICPA Table & Poisson distribution exact formula: CF = -ln(ARIA)
+      const ariaDecimal = Math.max(0.01, ariaPercent / 100);
+      return -Math.log(ariaDecimal);
+    }
+
+    function getZScore(pOneTail) {
+      // Inverse standard normal approximation for ARIA
+      const p = Math.min(0.499, Math.max(0.001, pOneTail));
+      const t = Math.sqrt(-2 * Math.log(p));
+      const c0 = 2.515517, c1 = 0.802853, c2 = 0.010328;
+      const d1 = 1.432788, d2 = 0.189269, d3 = 0.001308;
+      const z = t - ((c0 + c1 * t + c2 * t * t) / (1 + d1 * t + d2 * t * t + d3 * t * t * t));
+      return Math.max(0, z);
+    }
+
+    function calculateSampleSizes() {
+      const pop = appState.pop;
+      const tm = appState.tm;
+      const aria = appState.aria;
+      const eper = appState.eper;
+
+      const cf = getConfidenceFactor(aria);
+
+      // 1. AICPA Nonstatistical Formula: n = (Pop / TM) * CF
+      const nNonstat = Math.round((pop / tm) * cf);
+
+      // 2. Monetary Unit Sampling (MUS):
+      // TM% = TM / Pop
+      // n = CF / (TM / Pop) = (Pop * CF) / TM
+      // Sampling Interval (SI) = Pop / n = TM / CF
+      const nMus = Math.round((pop * cf) / tm);
+      const siMus = Math.round(pop / Math.max(1, nMus));
+
+      // 3. Variables Sampling (Difference Estimation):
+      // n = [(SD * (Z_aria + Z_arir) * N_accounts) / (TM - E*)]^2
+      const nAccounts = 1420; // Accounts in Hillsburg ledger
+      const estSD = 180;      // Standard deviation of differences ($)
+      const zAria = getZScore(aria / 100);
+      const zArir = 1.645;    // Fixed 10% risk of incorrect rejection (two-tailed)
+      const precisionGap = Math.max(5000, tm - eper);
+
+      const numVar = estSD * (zAria + zArir) * nAccounts;
+      const nVarRaw = Math.pow(numVar / precisionGap, 2);
+      const nVar = Math.min(pop, Math.max(15, Math.round(nVarRaw)));
+
+      return {
+        cf: cf,
+        nNonstat: Math.max(5, nNonstat),
+        nMus: Math.max(5, nMus),
+        siMus: siMus,
+        nVar: nVar,
+        zAria: zAria,
+        zArir: zArir
+      };
+    }
+
+    function onParameterChange() {
+      const sPop = document.getElementById('sliderPop');
+      const sTM = document.getElementById('sliderTM');
+      const sARIA = document.getElementById('sliderARIA');
+      const sEPER = document.getElementById('sliderEPER');
+
+      if (sPop) appState.pop = parseFloat(sPop.value);
+      if (sTM) appState.tm = parseFloat(sTM.value);
+      if (sARIA) appState.aria = parseFloat(sARIA.value);
+      if (sEPER) appState.eper = parseFloat(sEPER.value);
+
+      // Ensure EPER does not exceed TM
+      if (appState.eper >= appState.tm) {
+        appState.eper = Math.max(0, appState.tm - 5000);
+        if (sEPER) sEPER.value = appState.eper.toString();
+      }
+
+      playClickSound(440);
+      updateCalculations();
+      saveState();
+    }
+
+    function updateCalculations() {
+      const { cf, nNonstat, nMus, siMus, nVar, zAria, zArir } = calculateSampleSizes();
+
+      // Readouts
+      const rPop = document.getElementById('readoutPop');
+      const rTM = document.getElementById('readoutTM');
+      const rARIA = document.getElementById('readoutARIA');
+      const rEPER = document.getElementById('readoutEPER');
+
+      if (rPop) rPop.textContent = '$' + appState.pop.toLocaleString('en-US');
+      if (rTM) rTM.textContent = '$' + appState.tm.toLocaleString('en-US');
+      if (rARIA) rARIA.textContent = appState.aria + '%';
+      if (rEPER) rEPER.textContent = '$' + appState.eper.toLocaleString('en-US');
+
+      // Method-specific primary outputs
+      let currentN = nNonstat;
+      let currentSI = Math.round(appState.pop / currentN);
+
+      if (appState.method === 'mus') {
+        currentN = nMus;
+        currentSI = siMus;
+      } else if (appState.method === 'variables') {
+        currentN = nVar;
+        currentSI = Math.round(appState.pop / currentN);
+      }
+
+      const valN = document.getElementById('valSampleSize');
+      const valSI = document.getElementById('valSamplingInterval');
+      const valCF = document.getElementById('valConfidenceFactor');
+      const valNDelta = document.getElementById('valSampleSizeDelta');
+
+      if (valN) valN.textContent = currentN.toLocaleString('en-US');
+      if (valSI) valSI.textContent = '$' + currentSI.toLocaleString('en-US');
+      if (valCF) valCF.textContent = cf.toFixed(2);
+
+      if (valNDelta) {
+        if (currentN > 150) {
+          valNDelta.textContent = 'High testing workload — Intensive sampling';
+          valNDelta.className = 'figure-delta alert';
+        } else if (currentN > 70) {
+          valNDelta.textContent = 'Moderate substantive testing depth';
+          valNDelta.className = 'figure-delta';
+        } else {
+          valNDelta.textContent = 'Streamlined testing sample — Efficient scope';
+          valNDelta.className = 'figure-delta positive';
+        }
+      }
+
+      // Comparison Matrix
+      const cNonstat = document.getElementById('compValNonstat');
+      const cMus = document.getElementById('compValMus');
+      const cVar = document.getElementById('compValVar');
+
+      if (cNonstat) cNonstat.textContent = nNonstat.toLocaleString('en-US');
+      if (cMus) cMus.textContent = nMus.toLocaleString('en-US');
+      if (cVar) cVar.textContent = nVar.toLocaleString('en-US');
+
+      // Update Formula Explanatory Card
+      const mathDisplay = document.getElementById('formulaMathDisplay');
+      const stepsText = document.getElementById('formulaStepsText');
+
+      if (appState.method === 'nonstat') {
+        if (mathDisplay) mathDisplay.textContent = 'n = (Recorded Population / Tolerable Misstatement) × Confidence Factor';
+        if (stepsText) stepsText.textContent = `n = ($${appState.pop.toLocaleString('en-US')} / $${appState.tm.toLocaleString('en-US')}) × ${cf.toFixed(2)} = ${((appState.pop / appState.tm) * cf).toFixed(1)} → ${nNonstat} sample units.`;
+      } else if (appState.method === 'mus') {
+        const tmPct = ((appState.tm / appState.pop) * 100).toFixed(2);
+        if (mathDisplay) mathDisplay.textContent = 'n = CF / (TM / Pop)  |  Sampling Interval (SI) = Population / n';
+        if (stepsText) stepsText.textContent = `TM% = $${appState.tm.toLocaleString('en-US')} / $${appState.pop.toLocaleString('en-US')} = ${tmPct}%.  n = ${cf.toFixed(2)} / ${tmPct}% = ${nMus} dollars. Sampling Interval (SI) = $${appState.pop.toLocaleString('en-US')} / ${nMus} = $${siMus.toLocaleString('en-US')}.`;
+      } else {
+        if (mathDisplay) mathDisplay.textContent = 'n = [(SD × (Z_ARIA + Z_ARIR) × N) / (TM - E*)]²';
+        if (stepsText) stepsText.textContent = `Z_ARIA = ${zAria.toFixed(2)} (${appState.aria}%), Z_ARIR = ${zArir.toFixed(2)}. Precision gap = ($${appState.tm.toLocaleString('en-US')} - $${appState.eper.toLocaleString('en-US')}) = $${(appState.tm - appState.eper).toLocaleString('en-US')}. Result = ${nVar} customer accounts.`;
+      }
+
+      // Update Evidence-Planning Matrix Table
+      renderWorksheetTable();
+
+      // Update 3D Geometry
+      update3DScene(currentN, currentSI);
+    }
+
+    // --- Evidence Planning Matrix Dynamic Rendering ---
+    function renderWorksheetTable() {
+      const tbody = document.getElementById('worksheetBody');
+      if (!tbody) return;
+
+      tbody.innerHTML = '';
+
+      // Determine dynamic adjustments based on ARIA & TM
+      const isHighAria = appState.aria >= 25;
+      const isLowAria = appState.aria <= 8;
+
+      balanceObjectives.forEach(obj => {
+        let pdr = obj.pdrBase;
+        let evidence = obj.evidenceBase;
+
+        // Dynamic adjustment based on ARIA slider
+        if (isHighAria) {
+          if (pdr === 'Low') pdr = 'Medium';
+          else if (pdr === 'Medium') pdr = 'High';
+          evidence = (evidence === 'Extensive') ? 'Standard' : 'Minimal';
+        } else if (isLowAria) {
+          if (pdr === 'High') pdr = 'Medium';
+          else if (pdr === 'Medium') pdr = 'Low';
+          evidence = (evidence === 'Minimal') ? 'Standard' : 'Extensive';
+        }
+
+        const tr = document.createElement('tr');
+
+        // Objective Column
+        const tdName = document.createElement('td');
+        tdName.style.fontWeight = '600';
+        tdName.style.color = 'var(--primary)';
+        tdName.textContent = obj.name;
+        tr.appendChild(tdName);
+
+        // Inherent Risk
+        const tdIR = document.createElement('td');
+        tdIR.innerHTML = `<span class="status-badge ${obj.ir.toLowerCase()}">${obj.ir}</span>`;
+        tr.appendChild(tdIR);
+
+        // Control Risk
+        const tdCR = document.createElement('td');
+        tdCR.innerHTML = `<span class="status-badge ${obj.cr.toLowerCase()}">${obj.cr}</span>`;
+        tr.appendChild(tdCR);
+
+        // STOT
+        const tdSTOT = document.createElement('td');
+        tdSTOT.textContent = obj.stot;
+        tr.appendChild(tdSTOT);
+
+        // PDR
+        const tdPDR = document.createElement('td');
+        const pdrClass = pdr === 'High' ? 'low' : (pdr === 'Medium' ? 'medium' : 'high');
+        tdPDR.innerHTML = `<span class="status-badge ${pdrClass}">${pdr}</span>`;
+        tr.appendChild(tdPDR);
+
+        // Evidence
+        const tdEv = document.createElement('td');
+        const evClass = evidence === 'Extensive' ? 'high' : (evidence === 'Standard' ? 'medium' : 'low');
+        tdEv.innerHTML = `<span class="status-badge ${evClass}">${evidence}</span>`;
+        tr.appendChild(tdEv);
+
+        tbody.appendChild(tr);
+      });
+    }
+
+    // --- 3D Three.js Visual Simulation Engine ---
+    let scene, camera, renderer;
+    let strataGroup, cylinderMesh, intervalMesh, deskPlinth;
+    let cameraTarget = new THREE.Vector3(0, 1.2, 0);
+
+    // Orbit controls state
+    let isDragging = false;
+    let prevMouseX = 0, prevMouseY = 0;
+    let spherical = { radius: 11, theta: Math.PI / 4, phi: Math.PI / 3.2 };
+
+    function init3D() {
+      const container = document.getElementById('viewportContainer');
+      const canvas = document.getElementById('webgl-canvas');
+      if (!container || !canvas || typeof THREE === 'undefined') return;
+
+      const width = container.clientWidth;
+      const height = container.clientHeight;
+
+      // Scene
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x0e1726);
+
+      // Camera
+      camera = new THREE.PerspectiveCamera(40, width / height, 0.1, 100);
+      updateCameraPosition();
+
+      // Renderer
+      renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
+      renderer.setSize(width, height);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+      // Lights
+      const ambientLight = new THREE.AmbientLight(0xfff5ea, 0.9);
+      scene.add(ambientLight);
+
+      const dirLight = new THREE.DirectionalLight(0xfffaed, 1.5);
+      dirLight.position.set(6, 12, 8);
+      dirLight.castShadow = true;
+      dirLight.shadow.mapSize.width = 1024;
+      dirLight.shadow.mapSize.height = 1024;
+      scene.add(dirLight);
+
+      const rimLight = new THREE.DirectionalLight(0x7090b0, 0.7);
+      rimLight.position.set(-6, 4, -8);
+      scene.add(rimLight);
+
+      // Desk Foundation Plinth (Rich dark mahogany wood plinth)
+      const plinthGeo = new THREE.BoxGeometry(11, 0.35, 7.5);
+      const plinthMat = new THREE.MeshStandardMaterial({
+        color: 0x181e2b,
+        roughness: 0.5,
+        metalness: 0.2
+      });
+      deskPlinth = new THREE.Mesh(plinthGeo, plinthMat);
+      deskPlinth.position.y = -0.175;
+      deskPlinth.receiveShadow = true;
+      scene.add(deskPlinth);
+
+      // Brass Border Inlay on Desk Plinth
+      const inlayGeo = new THREE.BoxGeometry(10.6, 0.38, 7.1);
+      const inlayEdges = new THREE.EdgesGeometry(inlayGeo);
+      const inlayMat = new THREE.LineBasicMaterial({ color: 0xb08d57, linewidth: 2 });
+      const inlayWire = new THREE.LineSegments(inlayEdges, inlayMat);
+      inlayWire.position.y = -0.16;
+      scene.add(inlayWire);
+
+      // Group: 3D Stratified Population Blocks
+      strataGroup = new THREE.Group();
+      scene.add(strataGroup);
+
+      buildStrataBlocks();
+      buildEvidenceCylinder();
+
+      // Add Mouse / Touch Interaction Listeners
+      setupInteractionListeners(container);
+
+      // Animation Loop
+      animate3D();
+    }
+
+    function buildStrataBlocks() {
+      // Clear previous strata if any
+      while (strataGroup.children.length > 0) {
+        strataGroup.remove(strataGroup.children[0]);
+      }
+
+      // Strata 1: Individually Significant Items > TM (Gold / Brass Accent Block)
+      const s1Geo = new THREE.BoxGeometry(2.4, 2.2, 2.0);
+      const s1Mat = new THREE.MeshStandardMaterial({
+        color: 0xb08d57,
+        roughness: 0.3,
+        metalness: 0.6
+      });
+      const s1Mesh = new THREE.Mesh(s1Geo, s1Mat);
+      s1Mesh.position.set(-3.2, 1.1, 0.5);
+      s1Mesh.castShadow = true;
+      s1Mesh.receiveShadow = true;
+      s1Mesh.name = 'strata1';
+      strataGroup.add(s1Mesh);
+
+      // Wireframe overlay for Strata 1
+      const s1Wire = new THREE.LineSegments(
+        new THREE.EdgesGeometry(s1Geo),
+        new THREE.LineBasicMaterial({ color: 0xffe8aa, linewidth: 2 })
+      );
+      s1Mesh.add(s1Wire);
+
+      // Strata 2: Moderate Value Items (Charter Deep Navy Block)
+      const s2Geo = new THREE.BoxGeometry(2.2, 1.4, 2.0);
+      const s2Mat = new THREE.MeshStandardMaterial({
+        color: 0x14213d,
+        roughness: 0.4,
+        metalness: 0.3
+      });
+      const s2Mesh = new THREE.Mesh(s2Geo, s2Mat);
+      s2Mesh.position.set(-0.7, 0.7, 0.5);
+      s2Mesh.castShadow = true;
+      s2Mesh.receiveShadow = true;
+      s2Mesh.name = 'strata2';
+      strataGroup.add(s2Mesh);
+
+      const s2Wire = new THREE.LineSegments(
+        new THREE.EdgesGeometry(s2Geo),
+        new THREE.LineBasicMaterial({ color: 0x5b7aa0 })
+      );
+      s2Mesh.add(s2Wire);
+
+      // Strata 3: Low Value Representative Items (Bottle Green / Slate Block)
+      const s3Geo = new THREE.BoxGeometry(2.0, 0.8, 2.0);
+      const s3Mat = new THREE.MeshStandardMaterial({
+        color: 0x2d5a4a,
+        roughness: 0.5,
+        metalness: 0.2
+      });
+      const s3Mesh = new THREE.Mesh(s3Geo, s3Mat);
+      s3Mesh.position.set(1.6, 0.4, 0.5);
+      s3Mesh.castShadow = true;
+      s3Mesh.receiveShadow = true;
+      s3Mesh.name = 'strata3';
+      strataGroup.add(s3Mesh);
+    }
+
+    function buildEvidenceCylinder() {
+      // 3D Hydraulic Cylinder Assembly (Right side of the scene)
+      const cylinderGroup = new THREE.Group();
+      cylinderGroup.position.set(3.8, 0, 0.5);
+
+      // Cylinder Base Ring
+      const ringGeo = new THREE.CylinderGeometry(1.1, 1.2, 0.3, 32);
+      const ringMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.8, roughness: 0.2 });
+      const ring = new THREE.Mesh(ringGeo, ringMat);
+      ring.position.y = 0.15;
+      ring.receiveShadow = true;
+      cylinderGroup.add(ring);
+
+      // Hydraulic Fluid / Piston Mesh (Dynamic height)
+      const pistonGeo = new THREE.CylinderGeometry(0.85, 0.85, 1, 32);
+      const pistonMat = new THREE.MeshStandardMaterial({
+        color: 0x2d5a4a,
+        metalness: 0.5,
+        roughness: 0.3
+      });
+      cylinderMesh = new THREE.Mesh(pistonGeo, pistonMat);
+      cylinderMesh.position.y = 0.65;
+      cylinderMesh.castShadow = true;
+      cylinderGroup.add(cylinderMesh);
+
+      // Glass Enclosure Sleeve
+      const glassGeo = new THREE.CylinderGeometry(0.95, 0.95, 3.8, 32, 1, true);
+      const glassMat = new THREE.MeshPhysicalMaterial({
+        color: 0xffffff,
+        transmission: 0.85,
+        opacity: 1,
+        transparent: true,
+        roughness: 0.1,
+        ior: 1.5
+      });
+      const glassSleeve = new THREE.Mesh(glassGeo, glassMat);
+      glassSleeve.position.y = 1.9;
+      cylinderGroup.add(glassSleeve);
+
+      // Metallic Top Cap
+      const capGeo = new THREE.CylinderGeometry(1.1, 1.1, 0.2, 32);
+      const cap = new THREE.Mesh(capGeo, ringMat);
+      cap.position.y = 3.8;
+      cylinderGroup.add(cap);
+
+      scene.add(cylinderGroup);
+    }
+
+    function update3DScene(n, si) {
+      if (!cylinderMesh) return;
+
+      // Dynamic scale of the hydraulic evidence piston based on sample size n (range ~15 to 300)
+      const normalizedHeight = Math.min(3.4, Math.max(0.4, (n / 100) * 1.5));
+      cylinderMesh.scale.set(1, normalizedHeight, 1);
+      cylinderMesh.position.y = 0.15 + (normalizedHeight / 2);
+
+      // Shift color of cylinder based on audit workload burden
+      if (n > 140) {
+        // High burden: Carmine / Red
+        cylinderMesh.material.color.setHex(0xc0392b);
+      } else if (n > 65) {
+        // Moderate burden: Brass / Amber
+        cylinderMesh.material.color.setHex(0xb08d57);
+      } else {
+        // Controlled / Low burden: Forest Green
+        cylinderMesh.material.color.setHex(0x2d5a4a);
+      }
+
+      // Update Strata 1 block height based on how high TM is relative to population
+      const s1 = strataGroup ? strataGroup.getObjectByName('strata1') : null;
+      if (s1) {
+        const ratioTM = Math.min(2.5, Math.max(0.8, (appState.tm / 100000) * 0.9));
+        s1.scale.y = ratioTM;
+        s1.position.y = (ratioTM * 2.2) / 2;
+      }
+    }
+
+    function setupInteractionListeners(container) {
+      // Mouse Orbit
+      container.addEventListener('mousedown', (e) => {
+        isDragging = true;
+        prevMouseX = e.clientX;
+        prevMouseY = e.clientY;
+      });
+
+      window.addEventListener('mouseup', () => {
+        isDragging = false;
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (!isDragging) return;
+        const deltaX = e.clientX - prevMouseX;
+        const deltaY = e.clientY - prevMouseY;
+        prevMouseX = e.clientX;
+        prevMouseY = e.clientY;
+
+        spherical.theta -= deltaX * 0.008;
+        spherical.phi = Math.max(0.2, Math.min(Math.PI / 2.05, spherical.phi - deltaY * 0.008));
+        updateCameraPosition();
+      });
+
+      // Mouse Wheel Zoom
+      container.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        spherical.radius = Math.max(5, Math.min(18, spherical.radius + e.deltaY * 0.01));
+        updateCameraPosition();
+      }, { passive: false });
+
+      // Touch Interactions
+      let touchStartX = 0, touchStartY = 0;
+      container.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 1) {
+          touchStartX = e.touches[0].clientX;
+          touchStartY = e.touches[0].clientY;
+        }
+      }, { passive: true });
+
+      container.addEventListener('touchmove', (e) => {
+        if (e.touches.length === 1) {
+          const deltaX = e.touches[0].clientX - touchStartX;
+          const deltaY = e.touches[0].clientY - touchStartY;
+          touchStartX = e.touches[0].clientX;
+          touchStartY = e.touches[0].clientY;
+
+          spherical.theta -= deltaX * 0.008;
+          spherical.phi = Math.max(0.2, Math.min(Math.PI / 2.05, spherical.phi - deltaY * 0.008));
+          updateCameraPosition();
+        }
+      }, { passive: true });
+
+      // Window resize
+      window.addEventListener('resize', handleCanvasResize);
+    }
+
+    function handleCanvasResize() {
+      const container = document.getElementById('viewportContainer');
+      if (!container || !renderer || !camera) return;
+      const w = container.clientWidth;
+      const h = container.clientHeight;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    }
+
+    function updateCameraPosition() {
+      if (!camera) return;
+      const x = spherical.radius * Math.sin(spherical.phi) * Math.sin(spherical.theta);
+      const y = spherical.radius * Math.cos(spherical.phi);
+      const z = spherical.radius * Math.sin(spherical.phi) * Math.cos(spherical.theta);
+      camera.position.set(x + cameraTarget.x, y + cameraTarget.y, z + cameraTarget.z);
+      camera.lookAt(cameraTarget);
+    }
+
+    function setCameraView(view) {
+      playClickSound(620);
+      const hudText = document.getElementById('hudActiveViewText');
+
+      if (view === 'perspective') {
+        spherical = { radius: 11, theta: Math.PI / 4, phi: Math.PI / 3.2 };
+        cameraTarget.set(0, 1.2, 0);
+        if (hudText) hudText.textContent = '3D Stratified Population';
+      } else if (view === 'top') {
+        spherical = { radius: 12, theta: 0.01, phi: 0.1 };
+        cameraTarget.set(0, 0, 0);
+        if (hudText) hudText.textContent = 'Top-Down Architectural Layout';
+      } else if (view === 'cylinder') {
+        spherical = { radius: 6.5, theta: 0.6, phi: Math.PI / 3.6 };
+        cameraTarget.set(3.8, 1.8, 0.5);
+        if (hudText) hudText.textContent = 'Evidence Hydraulic Piston View';
+      }
+      updateCameraPosition();
+    }
+
+    function focus3DObject(type) {
+      if (type === 'strata') {
+        spherical = { radius: 8.5, theta: Math.PI / 4, phi: Math.PI / 3.4 };
+        cameraTarget.set(-1.0, 1.0, 0.5);
+      } else {
+        spherical = { radius: 6.5, theta: 0.6, phi: Math.PI / 3.6 };
+        cameraTarget.set(3.8, 1.8, 0.5);
+      }
+      updateCameraPosition();
+    }
+
+    function animate3D() {
+      requestAnimationFrame(animate3D);
+
+      // Subtle slow floating rotation of strata elements
+      if (strataGroup) {
+        strataGroup.rotation.y = Math.sin(Date.now() * 0.0004) * 0.04;
+      }
+
+      if (renderer && scene && camera) {
+        renderer.render(scene, camera);
+      }
+    }
+
+    // --- State Persistence via Gemini Notebook Shim API ---
+    async function saveState() {
+      if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === 'function') {
+        try {
+          await window.notebookAppApi.setAppState(appState);
+        } catch (err) {
+          // Persistence error handled
+        }
+      }
+    }
+
+    async function loadSavedState() {
+      if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === 'function') {
+        try {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved && typeof saved === 'object') {
+            appState = Object.assign(appState, saved);
+
+            // Sync sliders
+            const sPop = document.getElementById('sliderPop');
+            const sTM = document.getElementById('sliderTM');
+            const sARIA = document.getElementById('sliderARIA');
+            const sEPER = document.getElementById('sliderEPER');
+
+            if (sPop && appState.pop) sPop.value = appState.pop.toString();
+            if (sTM && appState.tm) sTM.value = appState.tm.toString();
+            if (sARIA && appState.aria) sARIA.value = appState.aria.toString();
+            if (sEPER && appState.eper) sEPER.value = appState.eper.toString();
+
+            // Sync sound button
+            const audioStatus = document.getElementById('audioStatusText');
+            if (audioStatus) audioStatus.textContent = appState.soundEnabled ? 'ON' : 'OFF';
+
+            // Sync teacher mode
+            const banner = document.getElementById('teacherBanner');
+            const teacherBtn = document.getElementById('teacherModeBtn');
+            if (banner) banner.classList.toggle('visible', !!appState.teacherMode);
+            if (teacherBtn) teacherBtn.classList.toggle('active', !!appState.teacherMode);
+
+            // Restore method
+            setSamplingMethod(appState.method || 'nonstat');
+
+            // Restore predictions
+            if (appState.predictions) {
+              [1, 2].forEach(num => {
+                const pred = appState.predictions[num];
+                if (pred && pred.selected) {
+                  selectPrediction(num, pred.selected, pred.correct);
+                }
+              });
+            }
+          }
+        } catch (err) {
+          // Non-blocking load error
+        }
+      }
+    }
+
+    // --- App Lifecycle Initialization ---
+    window.addEventListener('DOMContentLoaded', async () => {
+      // 1. Initialize 3D Engine
+      init3D();
+
+      // 2. Load Persisted State
+      await loadSavedState();
+
+      // 3. Render Initial Math & Tables
+      updateCalculations();
+
+      // 4. Notify Host that app is ready
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === 'function') {
+        window.notebookAppApi.notifyAppReady();
+      }
+    });
+  </script>
+</body>
+</html>

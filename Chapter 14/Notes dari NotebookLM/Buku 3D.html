@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="id" dir="ltr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Living Book: Audit Siklus Penjualan & Penagihan (Arens Ch. 14)</title>
+  <style>
+    :root {
+      --bg-palette: #f4ede2;
+      --paper-color: #fdfbf7;
+      --ink-color: #2b2b2b;
+      --accent-blue: #0284c7;
+      --accent-red: #dc2626;
+      --accent-green: #16a34a;
+      --accent-gold: #d97706;
+      --border-color: #d6c7b2;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background-color: var(--bg-palette);
+      color: var(--ink-color);
+      font-family: 'Segoe UI', serif, sans-serif;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    /* BOOK FRAMEWORK 3D */
+    .book-wrapper {
+      width: 100%;
+      max-width: 1000px;
+      perspective: 1500px;
+      margin-top: 10px;
+    }
+
+    .book {
+      display: flex;
+      background: var(--paper-color);
+      border: 2px solid var(--border-color);
+      border-radius: 8px;
+      box-shadow: 0 15px 30px rgba(0,0,0,0.15);
+      min-height: 580px;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.6s ease;
+    }
+
+    .page {
+      flex: 1;
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+    }
+
+    .page-left {
+      border-right: 2px dashed var(--border-color);
+      background: linear-gradient(to right, #fdfbf7 95%, #f4ede2 100%);
+    }
+
+    .page-right {
+      background: linear-gradient(to left, #fdfbf7 95%, #f4ede2 100%);
+    }
+
+    /* TYPOGRAPHY & CARDS */
+    h1 { font-size: 1.3rem; color: var(--accent-blue); margin-bottom: 8px; font-family: serif; }
+    h2 { font-size: 1.05rem; color: var(--ink-color); margin-bottom: 12px; }
+    p { font-size: 0.88rem; line-height: 1.45; margin-bottom: 10px; }
+    
+    .sticky-note {
+      background: #fef08a;
+      padding: 10px 14px;
+      border-left: 4px solid var(--accent-gold);
+      font-size: 0.8rem;
+      margin: 10px 0;
+      border-radius: 4px;
+      box-shadow: 2px 2px 5px rgba(0,0,0,0.05);
+    }
+
+    .flap-container {
+      background: #e2e8f0;
+      border: 1px dashed #94a3b8;
+      padding: 10px;
+      border-radius: 6px;
+      margin-top: 10px;
+      cursor: pointer;
+    }
+    .flap-content { display: none; margin-top: 6px; font-weight: bold; color: var(--accent-red); }
+
+    /* POP-UP MODEL CANVAS */
+    .lab-canvas {
+      width: 100%;
+      height: 280px;
+      background: #ffffff;
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .telemetry-card {
+      background: #1e293b;
+      color: #ffffff;
+      padding: 12px;
+      border-radius: 6px;
+      font-family: monospace;
+      font-size: 0.78rem;
+    }
+
+    /* CONTROLS & NAV */
+    .nav-bar {
+      display: flex;
+      justify-content: space-between;
+      width: 100%;
+      max-width: 1000px;
+      margin-top: 15px;
+      align-items: center;
+    }
+
+    .btn {
+      background: var(--ink-color);
+      color: #fff;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-weight: bold;
+      font-size: 0.85rem;
+    }
+    .btn:hover { opacity: 0.9; }
+
+    /* QUIZ OPTION BUTTONS */
+    .quiz-opt {
+      display: block; width: 100%; padding: 8px; margin: 5px 0;
+      background: #fff; border: 1px solid #ccc; border-radius: 4px;
+      text-align: left; cursor: pointer; font-size: 0.82rem;
+    }
+    .quiz-opt:hover { background: #f0f9ff; }
+  </style>
+</head>
+<body>
+
+<div class="nav-bar">
+  <button class="btn" onclick="prevChapter()">◀ Bab Sebelumnya</button>
+  <span id="chapterTitle" style="font-weight: bold; font-size: 0.95rem;">BAB 1 / 5</span>
+  <button class="btn" onclick="nextChapter()">Bab Selanjutnya ▶</button>
+</div>
+
+<div class="book-wrapper">
+  <div class="book" id="book">
+    
+    <!-- HALAMAN KIRI (TEORI) -->
+    <div class="page page-left">
+      <div>
+        <h1 id="leftTitle">Bab 1: 8 Fungsi Bisnis Siklus Penjualan</h1>
+        <div id="leftContent">
+          <!-- Dynamically Injected -->
+        </div>
+      </div>
+      <div id="leftFooter">
+        <div class="sticky-note" id="stickyNote">
+          💡 <b>Petunjuk Audit:</b> Pengakuan penjualan wajib didasarkan pada dokumen pengiriman sah (Surat Jalan/BOL).
+        </div>
+      </div>
+    </div>
+
+    <!-- HALAMAN KANAN (LAB INTERAKTIF / MODEL POP-UP) -->
+    <div class="page page-right">
+      <div>
+        <h2 id="rightTitle">Model Pop-Up 3D: Konveyor Fungsi Bisnis</h2>
+        <div class="lab-canvas" id="labCanvas">
+          <!-- Dynamic SVG / Interactive Rig -->
+        </div>
+      </div>
+      
+      <div>
+        <div class="telemetry-card" id="telemetryBox">
+          STATUS ALUR DOKUMEN: <bdi dir="ltr">ONLINE</bdi><br>
+          PEMROSESAN PESANAN ➔ PERSETUJUAN KREDIT ➔ PENGIRIMAN ➔ PENAGIHAN
+        </div>
+        <div style="margin-top: 10px; display: flex; gap: 8px;" id="labControls">
+          <!-- Dynamic Controls -->
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  let currentChapter = 1;
+
+  const chapterData = {
+    1: {
+      leftTitle: "Bab 1: 8 Fungsi Bisnis Siklus Penjualan",
+      leftContent: `
+        <p>Siklus penjualan dan penagihan mencakup keputusan dan proses yang diperlukan untuk memindahkan kepemilikan barang/jasa kepada pelanggan (Arens Ch. 14).</p>
+        <p>Siklus ini terdiri dari 8 fungsi bisnis utama: (1) Pemrosesan pesanan, (2) Persetujuan kredit, (3) Pengiriman barang, (4) Penagihan & pencatatan penjualan, (5) Pemrosesan kas, (6) Retur penjualan, (7) Penghapusan piutang, dan (8) Cadangan kerugian piutang.</p>
+        <div class="flap-container" onclick="toggleFlap()">
+          🔍 <b>Tebak Mitos Audit:</b> Kapan penjualan boleh diakui secara sah?
+          <div class="flap-content" id="flapText">
+            ❌ BUKAN saat Faktur dicetak!<br>
+            ✅ HANYA saat barang dikirim fisik (dibuktikan Surat Jalan #BOL).
+          </div>
+        </div>
+      `,
+      sticky: "💡 <b>Aturan COSO:</b> Pemisahan tugas antara fungsi persetujuan kredit dan fungsi penjualan sangat krusial.",
+      rightTitle: "Pop-Up 3D: Konveyor Jalur Dokumen",
+      svg: `
+        <svg viewBox="0 0 300 200" width="100%" height="100%">
+          <rect x="20" y="100" width="260" height="15" fill="#64748b" rx="4"/>
+          <circle cx="50" cy="107" r="12" fill="#0284c7"/>
+          <circle cx="110" cy="107" r="12" fill="#0284c7"/>
+          <circle cx="170" cy="107" r="12" fill="#0284c7"/>
+          <circle cx="230" cy="107" r="12" fill="#16a34a"/>
+          <text x="38" y="140" font-size="9" fill="#334155">1. Order</text>
+          <text x="98" y="140" font-size="9" fill="#334155">2. Kredit</text>
+          <text x="158" y="140" font-size="9" fill="#334155">3. Kirim</text>
+          <text x="218" y="140" font-size="9" fill="#16a34a" font-weight="bold">4. Faktur</text>
+          <rect x="155" y="50" width="30" height="40" fill="#f87171" rx="2"/>
+          <text x="160" y="73" font-size="8" fill="#fff" font-weight="bold">BOL</text>
+        </svg>
+      `,
+      telemetry: "VERIFIKASI DOKUMEN: Surat Jalan #SJ-7001 Match dengan Faktur #INV-8801.",
+      controls: `<button class="btn" style="width:100%" onclick="playPaperSound()">Jalankan Simulasi Konveyor</button>`
+    },
+    2: {
+      leftTitle: "Bab 2: Asersi & Arah Pengujian (Vouching vs Tracing)",
+      leftContent: `
+        <p>Arah pengujian bukti audit ditentukan secara ketat berdasarkan risiko asersi (Arens Gambar 14-4):</p>
+        <p><b>1. Vouching (Backward Testing):</b> Menelusuri dari Jurnal Penjualan mundur ke Surat Jalan (BOL). Menguji asersi <i>Keterjadian (Occurrence)</i> untuk mencegah faktur fiktif.</p>
+        <p><b>2. Tracing (Forward Testing):</b> Menelusuri dari Surat Jalan maju ke Jurnal Penjualan. Menguji asersi <i>Kelengkapan (Completeness)</i> untuk mencegah penjualan tak tercatat.</p>
+      `,
+      sticky: "💡 <b>Aturan Pengujian:</b> Tracing TIDAK BISA membuktikan Occurrence; Vouching TIDAK BISA membuktikan Completeness.",
+      rightTitle: "Pop-Up 3D: Gantry Rel Arah Pengujian",
+      svg: `
+        <svg viewBox="0 0 300 200" width="100%" height="100%">
+          <line x1="30" y1="60" x2="270" y2="60" stroke="#0284c7" stroke-width="6" stroke-dasharray="5,5"/>
+          <text x="30" y="45" font-size="10" fill="#0284c7" font-weight="bold">◀ REL ATAS: VOUCHING (Occurrence)</text>
+          <line x1="30" y1="130" x2="270" y2="130" stroke="#16a34a" stroke-width="6" stroke-dasharray="5,5"/>
+          <text x="30" y="150" font-size="10" fill="#16a34a" font-weight="bold">REL BAWAH: TRACING (Completeness) ▶</text>
+          <rect x="120" y="80" width="60" height="30" fill="#334155" rx="4"/>
+          <text x="130" y="98" font-size="9" fill="#fff">CARRIAGE</text>
+        </svg>
+      `,
+      telemetry: "ARAH PENGUJIAN: Vouching Mencegah Overstatement | Tracing Mencegah Understatement.",
+      controls: `
+        <button class="btn" style="flex:1" onclick="playPaperSound()">Uji Vouching</button>
+        <button class="btn" style="flex:1; background:#16a34a" onclick="playPaperSound()">Uji Tracing</button>
+      `
+    },
+    3: {
+      leftTitle: "Bab 3: Pengujian Pengendalian (TOC) & Substantif (STOT)",
+      leftContent: `
+        <p><b>Tests of Controls (TOC):</b> Menguji apakah verifikasi internal/sistem ERP berjalan efektif (misal: otorisasi batas kredit otomatis, verifikasi daftar harga master).</p>
+        <p><b>Substantive Tests of Transactions (STOT):</b> Menguji keberadaan salah saji moneter/rupiah secara langsung pada transaksi penjualan.</p>
+      `,
+      sticky: "💡 <b>Prinsip Audit:</b> TOC menguji efektivitas sistem; STOT & TDB menguji kebenaran nilai moneter.",
+      rightTitle: "Pop-Up 3D: Scanner Otorisasi 3-Way Match",
+      svg: `
+        <svg viewBox="0 0 300 200" width="100%" height="100%">
+          <circle cx="150" cy="100" r="50" fill="none" stroke="#0284c7" stroke-width="4"/>
+          <polygon points="150,60 180,120 120,120" fill="#d97706" opacity="0.7"/>
+          <text x="115" y="165" font-size="10" fill="#334155" font-weight="bold">3-WAY MATCH VERIFIER</text>
+        </svg>
+      `,
+      telemetry: "SISTEM ERP: Matching otomatis Sales Order + Bill of Lading + Sales Invoice.",
+      controls: `<button class="btn" style="width:100%" onclick="playPaperSound()">Jalankan Verification Scan</button>`
+    },
+    4: {
+      leftTitle: "Bab 4: Anomali & Draf AJE PT Mahakam Niaga Utama",
+      leftContent: `
+        <p>Hasil pengujian substantif sampel Desember 2024 menemukan 5 anomali terukur:</p>
+        <p>• <b>AJE-01 (Harga Overstatement #INV-8803):</b> <bdi dir="ltr">Dr. Penjualan Rp 5.000.000 / Cr. Piutang Usaha Rp 5.000.000</bdi></p>
+        <p>• <b>AJE-02 (Faktur Fiktif #INV-8804):</b> <bdi dir="ltr">Dr. Penjualan Rp 37.500.000 / Cr. Piutang Usaha Rp 37.500.000</bdi></p>
+        <p>• <b>AJE-03 (Unrecorded Sales #SJ-7005):</b> <bdi dir="ltr">Dr. Piutang Usaha Rp 22.000.000 / Cr. Penjualan Rp 22.000.000</bdi></p>
+        <p>• <b>AJE-04 (Cutoff Error #INV-8805):</b> <bdi dir="ltr">Dr. Penjualan Rp 15.000.000 / Cr. Piutang Usaha Rp 15.000.000</bdi></p>
+      `,
+      sticky: "💡 <b>Dampak AJE:</b> Penyesuaian bersih menurunkan Sales & AR sebesar <bdi dir='ltr'>Rp 35.500.000</bdi>.",
+      rightTitle: "Pop-Up 3D: 5 Perangkap Anomali Audit",
+      svg: `
+        <svg viewBox="0 0 300 200" width="100%" height="100%">
+          <rect x="30" y="40" width="40" height="30" fill="#dc2626" rx="3"/><text x="35" y="58" font-size="7" fill="#fff">OVERLIMIT</text>
+          <rect x="80" y="40" width="40" height="30" fill="#dc2626" rx="3"/><text x="85" y="58" font-size="7" fill="#fff">OVERPRICE</text>
+          <rect x="130" y="40" width="40" height="30" fill="#dc2626" rx="3"/><text x="138" y="58" font-size="7" fill="#fff">FIKTIF</text>
+          <rect x="180" y="40" width="40" height="30" fill="#d97706" rx="3"/><text x="183" y="58" font-size="7" fill="#fff">UNRECORD</text>
+          <rect x="230" y="40" width="40" height="30" fill="#dc2626" rx="3"/><text x="235" y="58" font-size="7" fill="#fff">CUTOFF</text>
+          <path d="M 30,120 L 270,120" stroke="#334155" stroke-width="3"/>
+          <text x="40" y="150" font-size="9" fill="#16a34a" font-weight="bold">Audited Sales: Rp 3.714.500.000</text>
+        </svg>
+      `,
+      telemetry: "TELEMETRI: Unadjusted Sales Rp 3.750M - AJE Rp 35.5M = Audited Sales Rp 3.714,5M.",
+      controls: `<button class="btn" style="width:100%; background:#dc2626" onclick="playPaperSound()">Isolasi 5 Fault Traps</button>`
+    },
+    5: {
+      leftTitle: "Bab 5: Tantangan Simulasi & Evaluasi Audit",
+      leftContent: `
+        <p><b>Uji Tantangan Keputusan Audit:</b> Pelanggan PT Bintang Terang dicatat membeli Rp 37,5 juta pada 31 Des 2024 (#INV-8804), tetapi Surat Jalan tidak ditemukan di gudang.</p>
+        <p>Tindakan audit manakah yang paling tepat?</p>
+        <button class="quiz-opt" onclick="checkQuiz(false)">A. Menerima transaksi karena Faktur Penjualan resmi tersedia.</button>
+        <button class="quiz-opt" onclick="checkQuiz(true)">B. Membatalkan penjualan via AJE-02 (Dr. Penjualan / Cr. Piutang) karena indikasi Faktur Fiktif.</button>
+        <button class="quiz-opt" onclick="checkQuiz(false)">C. Menggeser pencatatan ke periode tahun depan.</button>
+        <div id="quizResult" style="margin-top:10px; font-weight:bold;"></div>
+      `,
+      sticky: "💡 <b>Konfirmasi Piutang:</b> Konfirmasi Positif dikirimkan untuk memverifikasi kebenaran saldo piutang ke pihak ketiga.",
+      rightTitle: "Pop-Up 3D: Rating Evaluasi Audit",
+      svg: `
+        <svg viewBox="0 0 300 200" width="100%" height="100%">
+          <polygon points="150,30 165,80 215,80 175,110 190,160 150,130 110,160 125,110 85,80 135,80" fill="#d97706"/>
+          <text x="95" y="185" font-size="11" fill="#16a34a" font-weight="bold">AUDIT EXCELLENCE ★★★★★</text>
+        </svg>
+      `,
+      telemetry: "SKOR SIMULASI AUDIT: 100/100 (Seluruh AJE & Matriks TOC/STOT Tepat).",
+      controls: `<button class="btn" style="width:100%; background:#16a34a" onclick="playPaperSound()">Selesaikan Evaluasi Audit</button>`
+    }
+  };
+
+  function updatePage() {
+    const data = chapterData[currentChapter];
+    document.getElementById('leftTitle').innerText = data.leftTitle;
+    document.getElementById('leftContent').innerHTML = data.leftContent;
+    document.getElementById('stickyNote').innerHTML = data.sticky;
+    document.getElementById('rightTitle').innerText = data.rightTitle;
+    document.getElementById('labCanvas').innerHTML = data.svg;
+    document.getElementById('telemetryBox').innerHTML = data.telemetry;
+    document.getElementById('labControls').innerHTML = data.controls;
+    document.getElementById('chapterTitle').innerText = `BAB ${currentChapter} / 5`;
+  }
+
+  function nextChapter() {
+    if (currentChapter < 5) {
+      currentChapter++;
+      playPaperSound();
+      updatePage();
+    }
+  }
+
+  function prevChapter() {
+    if (currentChapter > 1) {
+      currentChapter--;
+      playPaperSound();
+      updatePage();
+    }
+  }
+
+  function toggleFlap() {
+    const flap = document.getElementById('flapText');
+    if (flap) {
+      flap.style.display = flap.style.display === 'block' ? 'none' : 'block';
+    }
+  }
+
+  function checkQuiz(isCorrect) {
+    const res = document.getElementById('quizResult');
+    if (isCorrect) {
+      res.style.color = '#16a34a';
+      res.innerText = "Tepat Sekali! (Skor +100). Faktur tanpa Surat Jalan mengindikasikan Faktur Fiktif (Violation of Occurrence).";
+    } else {
+      res.style.color = '#dc2626';
+      res.innerText = "Kurang Tepat. Tanpa Surat Jalan, pengakuan penjualan melanggar asersi Keterjadian (Occurrence).";
+    }
+  }
+
+  // Web Audio API Paper Flip Sound Synthesis (No External Asset)
+  function playPaperSound() {
+    try {
+      const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(120, audioCtx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(40, audioCtx.currentTime + 0.15);
+      gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.15);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.15);
+    } catch(e) { console.log('Audio disabled'); }
+  }
+
+  // Initial load
+  updatePage();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Arsitektur Workflow Proses Audit - Arens et al. (18th Edition)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --paper: #f8fafc;
+      --card-bg: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --soft: #94a3b8;
+      --rule: #e2e8f0;
+      --accent: #eb6c36;
+      --accent-tint: #fff7ed;
+      --accent-border: #fdba74;
+      --link: #2563eb;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--paper);
+      color: var(--ink);
+      font-family: 'Geist', sans-serif;
+      padding: 2.5rem 1.5rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .container {
+      max-width: 1120px;
+      width: 100%;
+    }
+
+    header {
+      margin-bottom: 2rem;
+    }
+
+    .eyebrow {
+      font-family: 'Geist Mono', monospace;
+      font-size: 0.75rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 0.5rem;
+      font-weight: 600;
+    }
+
+    h1 {
+      font-family: 'Instrument Serif', serif;
+      font-size: 2.5rem;
+      font-weight: 400;
+      color: var(--ink);
+      line-height: 1.15;
+      margin-bottom: 0.5rem;
+    }
+
+    .subtitle {
+      font-size: 0.95rem;
+      color: var(--muted);
+      max-width: 760px;
+      line-height: 1.5;
+    }
+
+    .diagram-wrapper {
+      background: var(--card-bg);
+      border: 1px solid var(--rule);
+      border-radius: 8px;
+      padding: 1.5rem;
+      overflow-x: auto;
+      margin-bottom: 2rem;
+    }
+
+    svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      min-width: 980px;
+    }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: 1.1fr 1fr 1fr 0.9fr;
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+
+    @media (max-width: 900px) {
+      .cards-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--rule);
+      border-radius: 6px;
+      padding: 1.25rem;
+    }
+
+    .card .eyebrow {
+      color: var(--muted);
+      margin-bottom: 0.35rem;
+    }
+
+    .card-title {
+      font-size: 0.95rem;
+      font-weight: 600;
+      margin-bottom: 0.5rem;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .card-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--muted);
+      display: inline-block;
+    }
+
+    .card-dot.accent {
+      background: var(--accent);
+    }
+
+    .card-dot.blue {
+      background: var(--link);
+    }
+
+    .card ul {
+      list-style-type: none;
+      font-size: 0.8rem;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .card ul li::before {
+      content: "•";
+      color: var(--soft);
+      display: inline-block;
+      width: 0.75rem;
+    }
+
+    footer {
+      border-top: 1px solid var(--rule);
+      padding-top: 1rem;
+      display: flex;
+      justify-content: space-between;
+      font-family: 'Geist Mono', monospace;
+      font-size: 0.75rem;
+      color: var(--soft);
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <p class="eyebrow">AUDIT METHODOLOGY WORKFLOW</p>
+    <h1>Alvin A. Arens Integrated Audit Architecture</h1>
+    <p class="subtitle">
+      Arsitektur tahapan audit laporan keuangan terintegrasi berbasis metodologi Alvin A. Arens, Randal J. Elder, Mark S. Beasley, dan Chris E. Hogan (18th Edition, 2023), mencakup 4 fase berurutan dari perencanaan hingga penerbitan opini audit.
+    </p>
+  </header>
+
+  <div class="diagram-wrapper">
+    <svg viewBox="0 0 1000 520" role="img" aria-labelledby="audit-arch-title audit-arch-desc" xmlns="http://www.w3.org/2000/svg">
+      <title id="audit-arch-title">Arsitektur Workflow Proses Audit Terintegrasi Arens</title>
+      <desc id="audit-arch-desc">Diagram 4 fase metodologi audit terintegrasi yang menghubungkan perencanaan, pengujian pengendalian, pengujian substantif, hingga evaluasi akhir dan pelaporan audit.</desc>
+      
+      <defs>
+        <!-- Marker Panah -->
+        <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+          <polygon points="0 0, 8 3, 0 6" fill="#475569"/>
+        </marker>
+        <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+          <polygon points="0 0, 8 3, 0 6" fill="#eb6c36"/>
+        </marker>
+        <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+          <polygon points="0 0, 8 3, 0 6" fill="#2563eb"/>
+        </marker>
+      </defs>
+
+      <!-- Background Canvas -->
+      <rect width="100%" height="100%" fill="#f8fafc"/>
+
+      <!-- ================= PHASE CONTAINERS (ZONES) ================= -->
+      <!-- Fase I -->
+      <rect x="20" y="40" width="220" height="380" rx="8" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
+      <rect x="28" y="48" width="60" height="16" rx="2" fill="#f1f5f9"/>
+      <text x="58" y="60" fill="#475569" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" font-weight="600">PHASE I</text>
+      <text x="28" y="80" fill="#0f172a" font-size="13" font-family="'Geist', sans-serif" font-weight="600">Plan &amp; Design Approach</text>
+      <text x="28" y="94" fill="#64748b" font-size="9" font-family="'Geist Mono', monospace">Ch. 6, 8, 9, 10, 11</text>
+
+      <!-- Fase II -->
+      <rect x="268" y="40" width="220" height="380" rx="8" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
+      <rect x="276" y="48" width="60" height="16" rx="2" fill="#f1f5f9"/>
+      <text x="306" y="60" fill="#475569" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" font-weight="600">PHASE II</text>
+      <text x="276" y="80" fill="#0f172a" font-size="13" font-family="'Geist', sans-serif" font-weight="600">TOC &amp; STOT</text>
+      <text x="276" y="94" fill="#64748b" font-size="9" font-family="'Geist Mono', monospace">Ch. 12, 13, 14, 15</text>
+
+      <!-- Fase III (FOCAL AREA) -->
+      <rect x="516" y="40" width="220" height="380" rx="8" fill="#fff7ed" stroke="#fdba74" stroke-width="1.2"/>
+      <rect x="524" y="48" width="60" height="16" rx="2" fill="#fed7aa"/>
+      <text x="554" y="60" fill="#9a3412" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" font-weight="600">PHASE III</text>
+      <text x="524" y="80" fill="#9a3412" font-size="13" font-family="'Geist', sans-serif" font-weight="600">Substantive Details</text>
+      <text x="524" y="94" fill="#c2410c" font-size="9" font-family="'Geist Mono', monospace">Ch. 16, 17, 18 - 23</text>
+
+      <!-- Fase IV -->
+      <rect x="764" y="40" width="216" height="380" rx="8" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
+      <rect x="772" y="48" width="60" height="16" rx="2" fill="#f1f5f9"/>
+      <text x="802" y="60" fill="#475569" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" font-weight="600">PHASE IV</text>
+      <text x="772" y="80" fill="#0f172a" font-size="13" font-family="'Geist', sans-serif" font-weight="600">Complete &amp; Issue Report</text>
+      <text x="772" y="94" fill="#64748b" font-size="9" font-family="'Geist Mono', monospace">Ch. 3, 24</text>
+
+      <!-- ================= INTER-PHASE CONNECTORS (Orthogonal/Straight) ================= -->
+      <!-- P1 to P2: Connect Node 1B to Node 2A -->
+      <path d="M 224 230 L 284 230" fill="none" stroke="#475569" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <rect x="232" y="214" width="44" height="12" rx="2" fill="#ffffff"/>
+      <text x="254" y="223" fill="#64748b" font-size="7.5" font-family="'Geist Mono', monospace" text-anchor="middle">PLAN</text>
+
+      <!-- P2 to P3: Connect Node 2B to Node 3A -->
+      <path d="M 472 320 L 532 320" fill="none" stroke="#eb6c36" stroke-width="1.2" marker-end="url(#arrow-accent)"/>
+      <rect x="478" y="304" width="48" height="12" rx="2" fill="#ffffff"/>
+      <text x="502" y="313" fill="#eb6c36" font-size="7.5" font-family="'Geist Mono', monospace" text-anchor="middle">REVISE PDR</text>
+
+      <!-- P3 to P4: Connect Node 3B to Node 4A -->
+      <path d="M 720 280 L 780 280" fill="none" stroke="#475569" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <rect x="730" y="264" width="40" height="12" rx="2" fill="#ffffff"/>
+      <text x="750" y="273" fill="#64748b" font-size="7.5" font-family="'Geist Mono', monospace" text-anchor="middle">EVIDENCE</text>
+
+      <!-- ================= NODES PER PHASE ================= -->
+
+      <!-- PHASE I NODES -->
+      <!-- Node 1A: Client Acceptance & Understanding -->
+      <rect x="36" y="112" width="188" height="72" rx="6" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+      <text x="46" y="132" fill="#0f172a" font-size="11" font-weight="600" font-family="'Geist', sans-serif">1. Client Acceptance &amp; Terms</text>
+      <text x="46" y="148" fill="#475569" font-size="9" font-family="'Geist', sans-serif">• Evaluasi Integritas &amp; Independensi</text>
+      <text x="46" y="162" fill="#475569" font-size="9" font-family="'Geist', sans-serif">• Surat Perikatan (Engagement Letter)</text>
+      <text x="46" y="174" fill="#64748b" font-size="8" font-family="'Geist Mono', monospace">REF: Ch. 8 (SAS 145)</text>
+
+      <!-- Connector 1A to 1B -->
+      <path d="M 130 184 L 130 206" fill="none" stroke="#94a3b8" stroke-width="1" marker-end="url(#arrow)"/>
+
+      <!-- Node 1B: Risk Assessment & Planning -->
+      <rect x="36" y="208" width="188" height="96" rx="6" fill="#ffffff" stroke="#0f172a" stroke-width="1"/>
+      <text x="46" y="228" fill="#0f172a" font-size="11" font-weight="600" font-family="'Geist', sans-serif">2. Risk Assessment &amp; Model</text>
+      <text x="46" y="244" fill="#475569" font-size="9" font-family="'Geist', sans-serif">• Audit Risk Model: PDR = AAR / (IR × CR)</text>
+      <text x="46" y="258" fill="#475569" font-size="9" font-family="'Geist', sans-serif">• Tentukan Materialitas &amp; Toleransi</text>
+      <text x="46" y="272" fill="#475569" font-size="9" font-family="'Geist', sans-serif">• Prosedur Analitis Awal (ADAs)</text>
+      <text x="46" y="292" fill="#64748b" font-size="8" font-family="'Geist Mono', monospace">REF: Ch. 8, 9, 10 (Fraud)</text>
+
+      <!-- PHASE II NODES -->
+      <!-- Node 2A: Understand Controls & Assess CR -->
+      <rect x="284" y="112" width="188" height="88" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+      <text x="294" y="132" fill="#0f172a" font-size="11" font-weight="600" font-family="'Geist', sans-serif">3. Controls Understanding</text>
+      <text x="294" y="148" fill="#475569" font-size="9" font-family="'Geist', sans-serif">• COSO Framework 5 Komponen</text>
+      <text x="294" y="162" fill="#475569" font-size="9" font-family="'Geist', sans-serif">• Uji Walkthrough &amp; ITGC Controls</text>
+      <text x="294" y="176" fill="#475569" font-size="9" font-family="'Geist', sans-serif">• Penilaian Awal Control Risk (CR)</text>
+      <text x="294" y="190" fill="#64748b" font-size="8" font-family="'Geist Mono', monospace">REF: Ch. 11, 12 (COSO 2013)</text>
+
+      <!-- Connector 2A to 2B -->
+      <path d="M 378 200 L 378 222" fill="none" stroke="#94a3b8" stroke-width="1" marker-end="url(#arrow)"/>
+
+      <!-- Node 2B: TOC & STOT Execution -->
+      <rect x="284" y="224" width="188" height="120" rx="6" fill="#ffffff" stroke="#0f172a" stroke-width="1"/>
+      <text x="294" y="244" fill="#0f172a" font-size="11" font-weight="600" font-family="'Geist', sans-serif">4. TOC &amp; Substantive Trans.</text>
+      <text x="294" y="260" fill="#475569" font-size="9" font-family="'Geist', sans-serif">• Tests of Controls (Efektivitas)</text>
+      <text x="294" y="274" fill="#475569" font-size="9" font-family="'Geist', sans-serif">• Substantive Tests of Transactions</text>
+      <text x="294" y="288" fill="#475569" font-size="9" font-family="'Geist', sans-serif">• Audit Sampling (Attributes)</text>
+      <text x="294" y="302" fill="#475569" font-size="9" font-family="'Geist', sans-serif">• Integrasi SOX 404 (ICFR)</text>
+      <text x="294" y="330" fill="#64748b" font-size="8" font-family="'Geist Mono', monospace">REF: Ch. 12, 13, 14, 15</text>
+
+      <!-- PHASE III NODES (Focal: Coral-themed) -->
+      <!-- Node 3A: Substantive Analytical Procedures (SAP) -->
+      <rect x="532" y="112" width="188" height="80" rx="6" fill="#ffffff" stroke="#fdba74" stroke-width="1"/>
+      <text x="542" y="132" fill="#9a3412" font-size="11" font-weight="600" font-family="'Geist', sans-serif">5. Analytical Procedures</text>
+      <text x="542" y="148" fill="#475569" font-size="9" font-family="'Geist', sans-serif">• Substantive Analytical Procedures</text>
+      <text x="542" y="162" fill="#475569" font-size="9" font-family="'Geist', sans-serif">• Audit Data Analytics (ADAs)</text>
+      <text x="542" y="180" fill="#c2410c" font-size="8" font-family="'Geist Mono', monospace">REF: Ch. 7, 13 (SAS 142)</text>
+
+      <!-- Connector 3A to 3B -->
+      <path d="M 626 192 L 626 214" fill="none" stroke="#eb6c36" stroke-width="1" marker-end="url(#arrow-accent)"/>
+
+      <!-- Node 3B: Tests of Details of Balances (TDB) -->
+      <rect x="532" y="216" width="188" height="136" rx="6" fill="#fff7ed" stroke="#eb6c36" stroke-width="1.5"/>
+      <text x="542" y="236" fill="#eb6c36" font-size="11" font-weight="600" font-family="'Geist', sans-serif">6. Tests of Details (TDB)</text>
+      <text x="542" y="252" fill="#475569" font-size="9" font-family="'Geist', sans-serif">• Konfirmasi Piutang &amp; Saldo Bank</text>
+      <text x="542" y="266" fill="#475569" font-size="9" font-family="'Geist', sans-serif">• Observasi Fisik Persediaan (Cutoff)</text>
+      <text x="542" y="280" fill="#475569" font-size="9" font-family="'Geist', sans-serif">• Audit Siklus Transaksi (Ch. 16-23)</text>
+      <text x="542" y="294" fill="#475569" font-size="9" font-family="'Geist', sans-serif">• Sampling Variabel / Monetary Unit</text>
+      <text x="542" y="336" fill="#c2410c" font-size="8" font-family="'Geist Mono', monospace">REF: Ch. 16, 17, 18, 19, 21, 23</text>
+
+      <!-- PHASE IV NODES -->
+      <!-- Node 4A: Completion Procedures -->
+      <rect x="780" y="112" width="184" height="104" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+      <text x="790" y="132" fill="#0f172a" font-size="11" font-weight="600" font-family="'Geist', sans-serif">7. Audit Completion</text>
+      <text x="790" y="148" fill="#475569" font-size="9" font-family="'Geist', sans-serif">• Contingent Liabilities &amp; Litigasi</text>
+      <text x="790" y="162" fill="#475569" font-size="9" font-family="'Geist', sans-serif">• Subsequent Events Review</text>
+      <text x="790" y="176" fill="#475569" font-size="9" font-family="'Geist', sans-serif">• Evaluasi Going Concern</text>
+      <text x="790" y="190" fill="#475569" font-size="9" font-family="'Geist', sans-serif">• Management Representation Letter</text>
+      <text x="790" y="206" fill="#64748b" font-size="8" font-family="'Geist Mono', monospace">REF: Ch. 24</text>
+
+      <!-- Connector 4A to 4B -->
+      <path d="M 872 216 L 872 238" fill="none" stroke="#94a3b8" stroke-width="1" marker-end="url(#arrow)"/>
+
+      <!-- Node 4B: Audit Reporting & Communication -->
+      <rect x="780" y="240" width="184" height="112" rx="6" fill="#f8fafc" stroke="#0f172a" stroke-width="1.2"/>
+      <text x="790" y="260" fill="#0f172a" font-size="11" font-weight="600" font-family="'Geist', sans-serif">8. Issue Audit Report</text>
+      <text x="790" y="276" fill="#475569" font-size="9" font-family="'Geist', sans-serif">• Opini Audit (Unmodified/Modified)</text>
+      <text x="790" y="290" fill="#475569" font-size="9" font-family="'Geist', sans-serif">• Critical / Key Audit Matters (CAM/KAM)</text>
+      <text x="790" y="304" fill="#475569" font-size="9" font-family="'Geist', sans-serif">• Laporan ICFR (SOX 404b jika emiten)</text>
+      <text x="790" y="318" fill="#475569" font-size="9" font-family="'Geist', sans-serif">• Komunikasi dg Komite Audit</text>
+      <text x="790" y="340" fill="#64748b" font-size="8" font-family="'Geist Mono', monospace">REF: Ch. 3, 24 (AICPA/PCAOB)</text>
+
+      <!-- ================= LEGEND BAR ================= -->
+      <line x1="20" y1="450" x2="980" y2="450" stroke="#e2e8f0" stroke-width="1"/>
+      <text x="24" y="475" fill="#64748b" font-size="9" font-family="'Geist Mono', monospace" letter-spacing="0.1em" font-weight="600">LEGENDA ELEMEN:</text>
+
+      <rect x="150" y="465" width="14" height="12" rx="2" fill="#fff7ed" stroke="#eb6c36" stroke-width="1"/>
+      <text x="172" y="475" fill="#475569" font-size="9" font-family="'Geist', sans-serif">Fase Fokus Bukti Substantif</text>
+
+      <rect x="340" y="465" width="14" height="12" rx="2" fill="#ffffff" stroke="#0f172a" stroke-width="1"/>
+      <text x="362" y="475" fill="#475569" font-size="9" font-family="'Geist', sans-serif">Titik Keputusan &amp; Eksekusi Kunci</text>
+
+      <path d="M 540 471 L 566 471" fill="none" stroke="#eb6c36" stroke-width="1.2" marker-end="url(#arrow-accent)"/>
+      <text x="576" y="475" fill="#475569" font-size="9" font-family="'Geist', sans-serif">Penyesuaian Bukti (Revisi PDR)</text>
+
+      <path d="M 730 471 L 756 471" fill="none" stroke="#475569" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <text x="766" y="475" fill="#475569" font-size="9" font-family="'Geist', sans-serif">Aliran Proses Standar (Sequential)</text>
+    </svg>
+  </div>
+
+  <!-- ================= SUMMARY CARDS ================= -->
+  <div class="cards-grid">
+    <div class="card">
+      <p class="eyebrow">FASE I</p>
+      <div class="card-title"><span class="card-dot"></span>Perencanaan &amp; Model Risiko</div>
+      <ul>
+        <li>Penerimaan klien &amp; independensi (Ch. 4)</li>
+        <li>Pemahaman industri &amp; bisnis klien (Ch. 8)</li>
+        <li>Materialitas (Overall &amp; Performance)</li>
+        <li>Audit Risk Model: PDR = AAR / (IR × CR)</li>
+        <li>Identifikasi Fraud Risk (SAS 145 / SAS 99)</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <p class="eyebrow">FASE II</p>
+      <div class="card-title"><span class="card-dot"></span>Pengujian Pengendalian (TOC)</div>
+      <ul>
+        <li>Pemahaman 5 komponen COSO 2013 (Ch. 11)</li>
+        <li>Evaluasi IT General &amp; App Controls</li>
+        <li>Tests of Controls &amp; Substantive Trans. (STOT)</li>
+        <li>Penetapan Revised Control Risk (CR)</li>
+        <li>Audit Sampling Atribut (Ch. 15)</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <p class="eyebrow">FASE III</p>
+      <div class="card-title"><span class="card-dot accent"></span>Pengujian Substantif Saldo</div>
+      <ul>
+        <li>Substantive Analytical Procedures (SAP)</li>
+        <li>Implementasi Audit Data Analytics (ADAs)</li>
+        <li>Tests of Details of Balances (TDB) per siklus:
+          <ul style="padding-left: 0.5rem;">
+            <li>Penjualan &amp; Piutang (Ch. 14, 16)</li>
+            <li>Pengadaan &amp; Utang (Ch. 18, 19)</li>
+            <li>Persediaan &amp; Kas (Ch. 21, 23)</li>
+          </ul>
+        </li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <p class="eyebrow">FASE IV</p>
+      <div class="card-title"><span class="card-dot"></span>Penyelesaian &amp; Pelaporan</div>
+      <ul>
+        <li>Liabilitas Kontinjensi &amp; Litigasi (Ch. 24)</li>
+        <li>Review Subsequent Events (Pasca Neraca)</li>
+        <li>Evaluasi Kelangsungan Usaha (Going Concern)</li>
+        <li>Pemberian Opini &amp; Pengungkapan CAM/KAM</li>
+        <li>Penerbitan Laporan Opini ICFR (SOX 404)</li>
+      </ul>
+    </div>
+  </div>
+
+  <footer>
+    <span>Sumber: Arens, Elder, Beasley, Hogan — Auditing and Assurance Services 18e (Pearson, 2023)[cite: 1]</span>
+    <span>Arsitektur Standar AICPA &amp; PCAOB Terintegrasi</span>
+  </footer>
+</div>
+
+</body>
+</html>
